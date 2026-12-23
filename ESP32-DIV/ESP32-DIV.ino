@@ -4368,7 +4368,7 @@ void handleAboutPage() {
   tft.setTextFont(2);
   tft.setTextColor(UI_ICON, UI_BG);
   tft.setCursor(16, 40);
-  tftPrintObf(OBF_PN, sizeof(OBF_PN));
+  tft.print(VAULT_PRODUCT_NAME);
 
   tft.setTextFont(1);
   tft.setTextColor(UI_DIM_TEXT, UI_BG);

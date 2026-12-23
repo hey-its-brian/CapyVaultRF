@@ -79,6 +79,10 @@ uint16_t uiUniversalColor();
 #ifndef ESP32DIV_VERSION
 #define ESP32DIV_VERSION "v1.7.2"
 #endif
+// Name shown on the splash, the About page and the serial banner.
+#ifndef VAULT_PRODUCT_NAME
+#define VAULT_PRODUCT_NAME "VaultRF"
+#endif
 
 
 static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }

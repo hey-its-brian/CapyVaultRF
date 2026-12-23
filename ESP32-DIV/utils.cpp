@@ -1268,13 +1268,13 @@ void displayLogo(uint16_t color, int displayTime) {
   tft.setTextFont(1);
 
   tft.setTextSize(2);
-  int16_t textX = screenWidth / 3.5;
+  // Centre the name; the credit line below starts at the same x.
+  int16_t textX = (screenWidth - tft.textWidth(VAULT_PRODUCT_NAME)) / 2;
   int16_t textY = logoY + bitmapHeight + 10;
   tft.setCursor(textX, textY);
-  tftPrintObf(OBF_PN, sizeof(OBF_PN));
+  tft.print(VAULT_PRODUCT_NAME);
 
   tft.setTextSize(1);
-  textX = screenWidth / 3.5;
   textY += 20;
   tft.setCursor(textX, textY);
   tft.print("by ");
@@ -1311,7 +1311,7 @@ void displayLogo(uint16_t color, int displayTime) {
   }
 
   Serial.println("==================================");
-  serialPrintObf(OBF_PN, sizeof(OBF_PN), true);
+  Serial.println(VAULT_PRODUCT_NAME);
   Serial.print("Developed by: "); serialPrintObf(OBF_DN, sizeof(OBF_DN), true);
   // Version is intentionally NOT obfuscated.
   Serial.print("Version:      "); Serial.println(ESP32DIV_VERSION);
