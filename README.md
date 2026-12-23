@@ -1,3 +1,50 @@
+# Vault Edition
+
+A UI-only reskin of ESP32-DIV: the menus are drawn as a green phosphor terminal with a tab strip, a figure with condition bars and a three-segment footer. Features, menu order and button handling are unchanged. On the home screen, the PWR, SD, WIFI and BLE bars show live state (WIFI and BLE follow the last scan count); the 2.4G and SUBG bars are fixed at full.
+
+This repository is local only and has no remote. The upstream README follows this section.
+
+## Build and flash
+
+```sh
+pio run -t upload                    # ESP32-S3 DevKitC-1 (default, capy_s3)
+pio run -e capy_esp32u -t upload     # ESP32-WROOM-32U DevKit
+```
+
+## Themes
+
+There are three: Vault (the default), Dark and Light. Change it on the theme row of the Settings menu, with the left and right buttons or by tapping a name. Dark and Light look as they did before. The boot splash is always Vault-styled because it is drawn before settings load.
+
+## Replacing the art
+
+There are two slots, both 1-bit: `figure` (64x96, home screen) and `splash` (150x150, boot). Put personal images in `art/user/`, which is gitignored, then run the converter (needs Pillow) and rebuild:
+
+```sh
+python3 tools/art2bitmap.py figure art/user/figure.png --thicken 9 --threshold 100
+python3 tools/art2bitmap.py splash art/user/splash.png
+```
+
+The image is flattened onto white, scaled to fit the slot and centred; dark pixels are drawn.
+
+| Option | Effect |
+|--------|--------|
+| `--threshold N` | Gray levels below N are drawn (default 128) |
+| `--thicken N` | Widen dark lines before downscaling; N is odd and 3 or more, 0 is off |
+| `--invert` | For light art on a dark background |
+| `--dither` | Floyd-Steinberg dither; `--threshold` is ignored |
+
+The converter writes into `ESP32-DIV/VaultArt.h`, which is tracked. Do not commit that file while it holds personal art; `git restore ESP32-DIV/VaultArt.h` brings back the shipped art. The shipped art is original, with sources in `art/original/`.
+
+## Compile checks for stock boards
+
+```sh
+pio run -e check_cyd -e check_v1 -e check_v2
+```
+
+These compile the sketch with the `BOARD_CYD`, `BOARD_ESP32_DIV_V1` and `BOARD_ESP32_DIV_V2` defines, using a Capy TFT_eSPI setup. All three built on 2026-12-23. The images have the wrong display pins for those boards: **do not flash them**. Stock boards are still built the upstream way, with the Arduino IDE and `Libraries/`.
+
+---
+
 <div align="center">
 
   <img src="https://github.com/user-attachments/assets/1f70e8ba-d8be-4889-959a-700294068a3e" alt="ESP32-DIV Banner" width="100%"/>
@@ -29,7 +76,7 @@
 
 Complete project story, in-depth tutorials, and all the features in [Wiki](https://github.com/cifertech/ESP32-DIV/wiki)! From Wi-Fi deauthentication attacks to Sub-GHz signal replay, the Wiki covers everything you need to get started. [Click here to explore now!](https://github.com/cifertech/ESP32-DIV/wiki)
 
-> ⚡ **Skip the IDE** — flash directly from your browser at [cifertech.github.io/ESP32-DIV](https://cifertech.github.io/ESP32-DIV)
+> ⚡ **Skip the IDE**: flash directly from your browser at [cifertech.github.io/ESP32-DIV](https://cifertech.github.io/ESP32-DIV)
 
 <div>&nbsp;</div>
 
