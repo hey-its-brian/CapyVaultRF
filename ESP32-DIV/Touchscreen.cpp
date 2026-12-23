@@ -1,8 +1,9 @@
 #include "SettingsStore.h"
 #include "Touchscreen.h"
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 
 #if defined(BOARD_CYD) || defined(BOARD_ESP32_DIV_V1)
 // Dedicated VSPI bus for XPT2046 — must not share HSPI with TFT_eSPI on classic ESP32.

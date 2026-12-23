@@ -4,6 +4,7 @@
 #include <Wire.h>
 #include "SettingsStore.h"
 #include "Touchscreen.h"
+#include "VaultTFT.h"
 #include "VaultUI.h"
 #include "config.h"
 #include "ducky.h"
@@ -19,7 +20,7 @@
 #include "soc/rtc_cntl_reg.h"
 #endif
 
-TFT_eSPI tft = TFT_eSPI();
+VaultTFT tft;
 
 PCF8574 pcf(PCF8574_I2C_ADDR);
 

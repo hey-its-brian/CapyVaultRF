@@ -1191,6 +1191,8 @@ void redrawFeaturePanel(bool statusBarForceFull) {
 
   if (gScanPanelReady) {
     renderPanelGx(gScanPanel);
+    // renderPanelGx repaints the whole sprite, so dimming it here is safe.
+    tft.dimSpriteScanlines(gScanPanel, kGfxTop);
     gScanPanel.pushSprite(0, kGfxTop);
     const int sh = gScanPanel.height();
     const int fullH = tft.height() - kGfxTop;

@@ -7,6 +7,7 @@
 #include <RCSwitch.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 #include <Wire.h>
 #include <cstddef>
 #include <stdio.h>
@@ -15,7 +16,7 @@
 #include "shared.h"
 #include "utils.h"
 
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 extern PCF8574 pcf;
 
 namespace replayat {

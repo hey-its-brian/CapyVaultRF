@@ -4,6 +4,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 #include <WiFi.h>
 #include <XPT2046_Touchscreen.h>
 #include "SettingsStore.h"
@@ -15,7 +16,7 @@
 #endif
 #define TFT_GREEN GREEN
 
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 
 // Obfuscated-string helpers (XOR decode, then print).
 void tftPrintObf(const uint8_t* data, size_t len, uint8_t key = k0());

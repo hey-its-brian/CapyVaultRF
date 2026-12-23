@@ -8,6 +8,7 @@
 #include <Preferences.h>
 #include <SD.h>
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
@@ -29,7 +30,7 @@
 #include "shared.h"
 #include "utils.h"
 
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 extern PCF8574 pcf;
 
 using namespace std;

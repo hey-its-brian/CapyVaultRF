@@ -6,6 +6,7 @@
 #include <RF24.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 #include <Wire.h>
 #include <XPT2046_Touchscreen.h>
 #include <nRF24L01.h>
@@ -17,7 +18,7 @@
 #include "shared.h"
 #include "utils.h"
 
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 extern PCF8574 pcf;
 
 namespace BleJammer {

@@ -4,6 +4,7 @@
 /* ───────────── Common includes ───────────── */
 #include <Arduino.h>
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 #include <PCF8574.h>
 #include <XPT2046_Touchscreen.h>
 #include <SPI.h>
@@ -42,7 +43,7 @@
 using namespace std;
 
 /* ───────────── Common externs ───────────── */
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 extern PCF8574 pcf;
 
 /* ───────────── BLE namespaces ───────────── */

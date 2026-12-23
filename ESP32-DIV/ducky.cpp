@@ -5,6 +5,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
+#include "VaultTFT.h"
 #include <vector>
 #include "Touchscreen.h"
 #include "icon.h"
@@ -15,7 +16,7 @@ extern PCF8574 pcf;
 
 extern bool feature_exit_requested;
 
-extern TFT_eSPI tft;
+extern VaultTFT tft;
 
 #ifdef TFT_BLACK
 #undef TFT_BLACK
