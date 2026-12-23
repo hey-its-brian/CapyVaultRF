@@ -21,7 +21,7 @@ namespace {
 // Anything before this is the power-up default, not a time someone set.
 constexpr time_t kEarliestSetTime = 1700000000;  // November 2023
 
-// Seven-segment digit, drawn from rectangles so the scanline effect applies
+// Seven-segment digits, drawn from rectangles so the scanline effect applies
 // (the library's large fonts bypass it).
 constexpr int DIGIT_W = 42;
 constexpr int DIGIT_H = 76;
@@ -61,19 +61,24 @@ int digitX(const Layout& l, int position) {
   return x;
 }
 
+// The bars run the full width and the uprights the full height of their half,
+// so lit segments join into solid block digits. They overlap at the corners:
+// the cell is cleared and only the lit ones are painted.
 void drawSegments(int x, int y, uint8_t segments, uint16_t ink) {
-  const int half = (DIGIT_H - 3 * SEG_T) / 2;  // length of a vertical segment
-  const uint16_t off = V_BG;
-  auto seg = [&](int bit, int sx, int sy, int sw, int sh) {
-    tft.fillRect(sx, sy, sw, sh, (segments & (1 << bit)) ? ink : off);
-  };
-  seg(0, x + SEG_T, y, DIGIT_W - 2 * SEG_T, SEG_T);                              // a: top
-  seg(1, x + DIGIT_W - SEG_T, y + SEG_T, SEG_T, half);                           // b: upper right
-  seg(2, x + DIGIT_W - SEG_T, y + 2 * SEG_T + half, SEG_T, half);                // c: lower right
-  seg(3, x + SEG_T, y + DIGIT_H - SEG_T, DIGIT_W - 2 * SEG_T, SEG_T);            // d: bottom
-  seg(4, x, y + 2 * SEG_T + half, SEG_T, half);                                  // e: lower left
-  seg(5, x, y + SEG_T, SEG_T, half);                                             // f: upper left
-  seg(6, x + SEG_T, y + SEG_T + half, DIGIT_W - 2 * SEG_T, SEG_T);               // g: middle
+  const int half = (DIGIT_H - 3 * SEG_T) / 2;  // gap between two bars
+  const int upper = y;
+  const int middle = y + SEG_T + half;
+  const int lower = y + DIGIT_H - SEG_T;
+  const int right = x + DIGIT_W - SEG_T;
+  const int upright = half + 2 * SEG_T;
+  tft.fillRect(x, y, DIGIT_W, DIGIT_H, V_BG);
+  if (segments & 0x01) tft.fillRect(x, upper, DIGIT_W, SEG_T, ink);      // a: top
+  if (segments & 0x02) tft.fillRect(right, upper, SEG_T, upright, ink);  // b: upper right
+  if (segments & 0x04) tft.fillRect(right, middle, SEG_T, upright, ink); // c: lower right
+  if (segments & 0x08) tft.fillRect(x, lower, DIGIT_W, SEG_T, ink);      // d: bottom
+  if (segments & 0x10) tft.fillRect(x, middle, SEG_T, upright, ink);     // e: lower left
+  if (segments & 0x20) tft.fillRect(x, upper, SEG_T, upright, ink);      // f: upper left
+  if (segments & 0x40) tft.fillRect(x, middle, DIGIT_W, SEG_T, ink);     // g: middle
 }
 
 void drawColon(const Layout& l, uint16_t ink) {

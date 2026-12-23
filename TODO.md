@@ -22,6 +22,8 @@ to get to them, not a promise.
       but the menu entry is hidden until there is a VaultRF image to feed it.
 - [ ] **Web flasher.** Add a browser-based flasher so a board can be set up
       without installing PlatformIO.
+- [ ] **Clock sync.** Set the clock from GPS or NTP so it does not need
+      setting by hand after every power-up.
 - [ ] **UART communication.** Talk to another device over a serial link, so
       VaultRF can be driven from, or report to, a host.
 - [ ] **VaultRF PCB.** Build a VaultRF version of the PCB. The ESP32-DIV V2

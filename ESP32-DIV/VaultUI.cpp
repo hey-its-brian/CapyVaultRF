@@ -368,8 +368,9 @@ constexpr int RADIO_ICON = 48;  // a 16x16 icon at three times its size
 constexpr int OPEN_W = 52;
 constexpr int OPEN_H = 20;
 
-// Portrait stacks the list over a wide detail strip. Landscape puts the list
-// on the left and the detail pane on the right, as on the Pip-Boy.
+// Portrait stacks the list over a wide detail strip, with OPEN under the
+// figure so the note gets the strip's full height. Landscape puts the list on
+// the left and the detail pane on the right, as on the Pip-Boy.
 RadiosLayout radiosLayout() {
   RadiosLayout l;
   const int W = tft.width();
@@ -380,7 +381,7 @@ RadiosLayout radiosLayout() {
   l.tabW   = W / (VAULT_RADIO_TABS + 1);
   l.listX  = 0;
   l.listY  = 44;
-  l.rowH   = 20;
+  l.rowH   = 21;
   if (W > H) {
     l.listW   = 168;
     l.rows    = (l.tabY - 6 - l.listY) / l.rowH;
@@ -393,24 +394,25 @@ RadiosLayout radiosLayout() {
     l.noteX   = l.detailX + 8;
     l.noteY   = l.iconY + RADIO_ICON + 8;
     l.noteCols = (l.detailW - 16) / 6;
+    l.openX   = l.detailX + l.detailW - OPEN_W - 6;
     l.openY   = l.detailY + l.detailH - OPEN_H - 6;
     l.noteRows = (l.openY - 4 - l.noteY) / 10;
   } else {
     l.listW   = W;
-    l.rows    = 8;
+    l.rows    = 7;
     l.detailX = 4;
     l.detailY = l.listY + l.rows * l.rowH + 6;
     l.detailW = W - 8;
     l.detailH = l.tabY - 6 - l.detailY;
-    l.iconX   = l.detailX + 8;
-    l.iconY   = l.detailY + (l.detailH - RADIO_ICON) / 2;
-    l.noteX   = l.iconX + RADIO_ICON + 10;
+    l.iconX   = l.detailX + 10;
+    l.iconY   = l.detailY + 6;
+    l.openX   = l.iconX + (RADIO_ICON - OPEN_W) / 2;
+    l.openY   = l.iconY + RADIO_ICON + 5;
+    l.noteX   = l.iconX + RADIO_ICON + 12;
     l.noteY   = l.detailY + 8;
     l.noteCols = (l.detailX + l.detailW - 8 - l.noteX) / 6;
-    l.openY   = l.detailY + l.detailH - OPEN_H - 6;
-    l.noteRows = (l.openY - 4 - l.noteY) / 10;
+    l.noteRows = (l.detailH - 16) / 10;
   }
-  l.openX = l.detailX + l.detailW - OPEN_W - 6;
   return l;
 }
 
@@ -491,7 +493,7 @@ void vaultRadiosDrawRow(int slot, const char* label, bool selected) {
   tft.setTextFont(2);
   tft.setTextSize(1);
   tft.setTextColor(selected ? V_BRIGHT : V_MID, V_BG);
-  tft.setCursor(l.listX + 10, y + 2);
+  tft.setCursor(l.listX + 10, y + (l.rowH - 16) / 2);
   tft.print(label);
 }
 

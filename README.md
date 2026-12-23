@@ -34,9 +34,11 @@ It is my fork of [ESP32-DIV](https://github.com/cifertech/ESP32-DIV) by [CiferTe
 
 | | ESP32-DIV | VaultRF |
 |---|---|---|
-| Look | Dark or light theme, orange accent, icon grid | One green phosphor theme, with optional CRT scanlines |
-| Home screen | Grid of category icons | Category tabs, a figure with live condition bars, and a status footer |
-| Art | Skull logo and skull loading animation | Original capybara art: splash, loading animation and menu icon |
+| Look | Dark or light theme, orange accent, icon grid | One phosphor theme, green or amber, with optional CRT scanlines |
+| Home screen | Grid of category icons | Six tabs, a figure with live condition bars, and a status footer |
+| Radio menus | One list per radio | One Radios screen: tool list, figure and note, a tab per radio |
+| Extras | | A clock |
+| Art | Skull logo and skull loading animation | Original capybara art: splash, loading screens and menu icon |
 | Name on the air | `ESP32-DIV` | `VaultRF` (Bluetooth name, access points, WiGLE uploads, logs) |
 | Hardware targets | V1, V2, CYD | VaultRF v1 (the ESP32-DIV V2 board), plus my hand-wired and CYD builds |
 | Build | Arduino IDE, prebuilt binaries, web flasher | PlatformIO, from source |
@@ -58,7 +60,7 @@ Everything hangs off one home screen. Here it is with the parts labelled. This p
 ### What you're looking at
 
 - **Status bar** (top strip): battery, a Bluetooth icon and Wi-Fi bars that light up when the background scan hears something, chip temperature, and the SD card. A satellite icon blinks here while the wardriver is running. This bar stays on screen inside most tools.
-- **Category tabs**: eight tabs in two rows. The lit one is selected.
+- **Tabs**: six tabs in two rows. The lit one is selected. Radios holds the Wi-Fi, Bluetooth, 2.4 GHz and Sub-GHz tools; More holds infrared, RFID and GPS.
 - **Figure and condition bars**: the capybara in the middle is decoration. The bars around it are not. WIFI and BLE grow with the number of devices heard by the last background scan, SD shows whether a card is ready, and PWR is the battery. The 2.4G and SUBG bars are fixed labels for now.
 - **Footer**: power (a percentage, or `PWR EXT` on boards with no battery sensing), the firmware version, and the SD card state.
 
@@ -66,54 +68,80 @@ Everything hangs off one home screen. Here it is with the parts labelled. This p
 
 | You want to | Touch | Buttons (VaultRF v1 board) |
 |---|---|---|
-| Open a category | Tap its tab | UP and DOWN step through the tabs, LEFT and RIGHT jump between the two rows, SELECT opens |
-| Pick a tool | Tap its row | UP and DOWN move, SELECT opens |
-| Go back | Tap `Back to Main Menu`. In the Wi-Fi and Bluetooth lists it is the button in the bottom corner | Same row, with SELECT |
+| Open a tab | Tap it | LEFT and RIGHT step through the tabs, UP and DOWN change row, SELECT opens |
+| Pick a tool in More or Tools | Tap its row | UP and DOWN move, SELECT opens |
+| Go back | Tap `Back to Main Menu` | Same row, with SELECT |
 | Drive a tool | Use the touch buttons along the bottom of the screen | The five buttons do the same jobs |
 
-Wi-Fi and Bluetooth have more tools than fit on one screen, so their lists have a second page. The page button is in the bottom corner.
+### The Radios screen
+
+> "E.T. phone home."
+> *E.T. the Extra-Terrestrial*
+
+The four radios share one screen, laid out like a Pip-Boy 3000 page. It opens behind a loading card, and then looks like the second picture here.
+
+<p align="center">
+  <img src="art/readme/screens.png" alt="Four VaultRF screens: the loading card with a capybara in a trench coat, the Radios screen, the clock, and the Radios screen in amber" width="100%"/>
+</p>
+
+- **Title line**: where you are, and which row is highlighted out of how many.
+- **List**: the tools for the selected radio. It scrolls when there are more than fit.
+- **Detail box**: a figure and a one-line note for the highlighted tool, and an OPEN button.
+- **Tabs along the bottom**: `<` goes home; WIFI, BT, 2.4G and SUBG pick the radio.
+
+| You want to | Touch | Buttons |
+|---|---|---|
+| Read about a tool | Tap its row | UP and DOWN |
+| Start it | Tap OPEN, the figure, or the highlighted row again | SELECT |
+| Change radio | Tap a tab | LEFT and RIGHT |
+| Go home | Tap `<` | LEFT from the WIFI tab |
 
 ### The menu map
 
 ```
-WiFi        Packet Monitor        Beacon Spammer        WiFi Deauther
-            Probe Request Flood   Deauth Detector       WiFi Scanner
-            Captive Portal        Hidden SSID Revealer
-            (page 2) WPS Scanner  ARP Scanner           Karma Attack
-
-2.4GHz      Scanner               Proto Kill            ESB Sniffer
-            ESB Replay            MouseJack Scan        MouseJack Inject
+Radios      WIFI   Packet Monitor, Beacon Spammer, WiFi Deauther,
+                   Probe Request Flood, Deauth Detector, WiFi Scanner,
+                   Captive Portal, Hidden SSID Revealer, WPS Scanner,
+                   ARP Scanner, Karma Attack
+            BT     BLE Jammer, BLE Spoofer, Sour Apple, AirTag Spoofer,
+                   AirTag Sniffer, Sniffer, BLE Scanner, BLE Rubber Ducky,
+                   Skimmer Detect
+            2.4G   Scanner, Proto Kill, ESB Sniffer, ESB Replay,
+                   MouseJack Scan, MouseJack Inject
+            SUBG   Replay Attack, SubGHz Jammer, De Bruijn / Brute,
+                   Jamming Detector, Saved Profile
 
 More        IR Remote    Record, Saved Profile, Universal Controller
             RFID/NFC     Card Reader, Card Clone, Erase, Dump, Decode Access,
                          Jam Reader, Tag Disrupt, Disrupt Emulate
             GPS          Wardriver, Satellite Scanner
 
-Settings    Brightness            Scanlines             NeoPixel
-            Auto Scan
+Tools       Serial Monitor        Touch Calibrate       SD File Manager
 
-Bluetooth   BLE Jammer            BLE Spoofer           Sour Apple
-            AirTag Spoofer        AirTag Sniffer        Sniffer
-            BLE Scanner           BLE Rubber Ducky
-            (page 2) Skimmer Detect
+Clock       Time and date, and a mode to set them
 
-SubGHz      Replay Attack         SubGHz Jammer         De Bruijn / Brute
-            Jamming Detector      Saved Profile
-
-Tools       Serial Monitor        Update Firmware       Touch Calibrate
-            SD File Manager
+Settings    Brightness            Scanlines             Color
+            Clock                 NeoPixel              Auto Scan
 
 About       Name, credits, board and where to find the source
 ```
 
+### The clock
+
+Big digits, the date under them, the weekday under that. Tap **Set** (or press RIGHT) to set it: `-` and `+` change the lit part, **Next** moves on, **Done** saves. Tapping the hours, the minutes or a part of the date jumps straight to it.
+
+The ESP32 keeps the time itself, with no battery behind it. It holds through a restart, but after the power has been off the clock reads `TIME NOT SET` until you set it again.
+
 ### Settings
 
-Four rows, then Save.
+Six rows, then Save. Leaving the screen saves too.
 
 | Setting | What it does |
 |---|---|
-| Brightness | Backlight level |
+| Brightness | Backlight level, 1 to 100 |
 | Scanlines | Faint CRT scanlines: every third pixel row is drawn 20 percent darker. On by default |
+| Color | Green or amber phosphor |
+| Clock | 24 hour or 12 hour time on the clock screen |
 | NeoPixel | The status LEDs on boards that have them |
 | Auto Scan | The background Wi-Fi and Bluetooth scan that feeds the status bar and the condition bars |
 
@@ -211,14 +239,13 @@ These are CiferTech's tools from ESP32-DIV v1.7.2. VaultRF changes how they look
 |---|---|
 | Serial Monitor | Shows serial traffic on the screen for debugging in the field |
 | SD File Manager | Browses and manages files on the card |
-| Update Firmware | Flashes a new firmware image from the SD card |
 | Touch Calibrate | Four-corner touchscreen calibration |
 
 ## Hardware
 
 ### VaultRF v1
 
-This is the board the firmware is built for by default. It is the ESP32-DIV V2 hardware, unchanged: CiferTech's design, with his files in [`PCB/v1`](PCB/v1) (Gerbers) and [`Schematic/v1`](Schematic/v1) (schematics and parts lists). I call it v1 because it is the first board VaultRF supports, and the only one of the original boards I kept.
+This is the board the firmware is built for by default. It is the ESP32-DIV V2 hardware, unchanged: CiferTech's design. His schematics and parts lists are in [`Schematic/v1`](Schematic/v1); the Gerbers are in [ESP32-DIV](https://github.com/cifertech/ESP32-DIV), where they belong. A VaultRF board of my own is on the [to-do list](TODO.md). I call it v1 because it is the first board VaultRF supports, and the only one of the original boards I kept.
 
 It is two boards that plug together.
 
@@ -233,12 +260,6 @@ It is two boards that plug together.
 | CP2102 USB serial for flashing | |
 | WS2812 NeoPixels | |
 | Buzzer (shares a pin with the battery divider, so it is optional) | |
-
-<p align="center">
-  <img src="PCB/v1/ESP32DIV2%20main%20pcb.jpg" alt="Main board PCB" width="48%"/>
-  <img src="PCB/v1/ESP32DIV2%20Shield%20pcb.jpg" alt="Shield PCB" width="48%"/>
-</p>
-<p align="center"><em>Main board and shield. PCB design and images by CiferTech.</em></p>
 
 ### Other builds
 
@@ -340,7 +361,9 @@ The shipped art is original, with sources in `art/original/`.
 - **Only the CYD build has been run so far.** The VaultRF v1 and hand-wired targets compile from the same code, and the v1 target uses the board's original display and flash settings, but I have not flashed them with VaultRF yet. Treat the first flash as a test.
 - **The firmware version still reads v1.7.2.** That is the ESP32-DIV release this is based on. "VaultRF v1" is the board, not the firmware.
 - **2.4G and SUBG on the home screen are labels, not measurements.** The other four bars are live.
-- **Settings don't stick on classic ESP32 boards.** On the `capy_esp32u` and `cyd` builds, saved settings are not read back at boot, so brightness and the switches return to their defaults after a restart. This comes from the base firmware.
+- **The clock forgets when the power goes.** There is no battery-backed clock chip on any of these boards, and no time sync yet.
+- **No firmware update from the device.** ESP32-DIV's SD card updater is still in the source but its menu entry is switched off until VaultRF has images and an update path of its own. Flash over USB for now. See the [to-do list](TODO.md).
+- **Tool screens are portrait only.** So is everything else, for now.
 - **No battery or card-detect on some boards.** Boards without a battery divider show a full PWR bar and `PWR EXT`. Boards without a card-detect switch show `SD OK` or `SD --` depending on whether the card is mounted.
 - **Scanlines don't cover everything.** Large-digit fonts, smooth fonts and direct image pushes are drawn without them. The menus use none of those.
 - **2.4 GHz Wi-Fi only.** The ESP32 can't hear 5 GHz.
@@ -350,7 +373,6 @@ The shipped art is original, with sources in `art/original/`.
 ```
 ESP32-DIV/      the firmware (the folder keeps its original name)
 Libraries/      bundled TFT_eSPI and CC1101 libraries, and one display setup per board
-PCB/v1/         VaultRF v1 Gerbers
 Schematic/v1/   VaultRF v1 schematics and parts lists
 Capy/           wiring guides and a hardware self-test for the hand-wired builds
 art/            original art sources, and the pictures in this README
