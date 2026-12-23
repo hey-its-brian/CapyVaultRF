@@ -51,6 +51,8 @@ The shipped art is original, with sources in `art/original/`.
 
 The name and credits on the splash, the About page and the serial banner are the `VAULT_*` defines in `ESP32-DIV/shared.h`: "VaultRF", by hey-its-brian, based on ESP32-DIV by CiferTech.
 
+The same name is used wherever the device identifies itself to others: the Bluetooth device name, the access-point names used by the Wi-Fi features (`VaultRF`, `VaultRF_AP`), the WiGLE export fields and upload user agent, and the sniffer log header. Source file and macro names keep their `ESP32DIV` prefix.
+
 The loading animation (the cog turning around the capybara) and the 16x16 capybara gear menu icon replace the stock skull art. They are built from `art/original/splash.png` by `python3 tools/make_gear_art.py`, which writes `ESP32-DIV/VaultGearArt.h`. They do not follow a personal splash image.
 
 ## Compile checks for stock boards

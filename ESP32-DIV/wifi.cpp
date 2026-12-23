@@ -2755,8 +2755,8 @@ static CpCloneAction cpCloneWaitInput(bool prevEnabled, bool nextEnabled, bool p
                                       int& tx, int& ty);
 static void cpCloneEndUi();
 
-const char* default_ssid = "ESP32DIV_AP";
-char custom_ssid[32] = "ESP32DIV_AP";
+const char* default_ssid = VAULT_PRODUCT_NAME "_AP";
+char custom_ssid[32] = VAULT_PRODUCT_NAME "_AP";
 const char* password = NULL;
 
 static uint8_t ap_channel = 1;
@@ -2811,7 +2811,7 @@ int credPage = 0;
 
 String inputSSID = "";
 
-const char* seriesSSIDs[] = {"ESP32DIV_AP", "FreeWiFi", "Loading..."};
+const char* seriesSSIDs[] = {VAULT_PRODUCT_NAME "_AP", "FreeWiFi", "Loading..."};
 const int numSeriesSSIDs = 3;
 int seriesSSIDIndex = 0;
 
@@ -4816,8 +4816,8 @@ void deautherLoop() {
             if (new_channel != selectedChannel) {
                 selectedChannel = new_channel;
                 wifi_config_t ap_config = {0};
-                strncpy((char*)ap_config.ap.ssid, "ESP32-DIV", sizeof(ap_config.ap.ssid));
-                ap_config.ap.ssid_len = strlen("ESP32-DIV");
+                strncpy((char*)ap_config.ap.ssid, VAULT_PRODUCT_NAME, sizeof(ap_config.ap.ssid));
+                ap_config.ap.ssid_len = strlen(VAULT_PRODUCT_NAME);
                 strncpy((char*)ap_config.ap.password, "deauth123", sizeof(ap_config.ap.password));
                 ap_config.ap.authmode = WIFI_AUTH_WPA2_PSK;
                 ap_config.ap.ssid_hidden = 0;
@@ -5504,8 +5504,8 @@ void probeRequestFloodLoop() {
             if (new_channel != selectedChannel) {
                 selectedChannel = new_channel;
                 wifi_config_t ap_config = {0};
-                strncpy((char*)ap_config.ap.ssid, "ESP32-DIV", sizeof(ap_config.ap.ssid));
-                ap_config.ap.ssid_len = strlen("ESP32-DIV");
+                strncpy((char*)ap_config.ap.ssid, VAULT_PRODUCT_NAME, sizeof(ap_config.ap.ssid));
+                ap_config.ap.ssid_len = strlen(VAULT_PRODUCT_NAME);
                 strncpy((char*)ap_config.ap.password, "deauth123", sizeof(ap_config.ap.password));
                 ap_config.ap.authmode = WIFI_AUTH_WPA2_PSK;
                 ap_config.ap.ssid_hidden = 0;
@@ -5841,8 +5841,8 @@ static void startListening(bool withForce) {
   WiFi.mode(WIFI_AP);
   delay(30);
   wifi_config_t ap_config = {};
-  strncpy((char*)ap_config.ap.ssid, "ESP32-DIV", sizeof(ap_config.ap.ssid));
-  ap_config.ap.ssid_len = 9;
+  strncpy((char*)ap_config.ap.ssid, VAULT_PRODUCT_NAME, sizeof(ap_config.ap.ssid));
+  ap_config.ap.ssid_len = strlen(VAULT_PRODUCT_NAME);
   ap_config.ap.password[0] = '\0';
   ap_config.ap.authmode = WIFI_AUTH_OPEN;
   ap_config.ap.ssid_hidden = 1;
@@ -8037,7 +8037,7 @@ static constexpr unsigned long BEACON_GAP_MS = 15;
 static constexpr unsigned long BTN_DEBOUNCE_MS = 200;
 static constexpr unsigned long STATS_MS = 1000;
 static constexpr uint16_t DNS_PORT = 53;
-static constexpr const char* kTestSsids[] = {"TestKarma", "FreeWiFi", "HomeWiFi", "ESP32-DIV"};
+static constexpr const char* kTestSsids[] = {"TestKarma", "FreeWiFi", "HomeWiFi", VAULT_PRODUCT_NAME};
 static constexpr int kTestSsidCount = 4;
 
 struct ProbeSsid {

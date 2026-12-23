@@ -24,7 +24,7 @@
  * Full wiring table: Capy/WIRING-S3.md
  */
 
-#define ESP32DIV_BOARD_NAME "ESP32-DIV Capy S3"
+#define ESP32DIV_BOARD_NAME "Capy S3"
 #define TOUCH_PROFILE_ID    "ESP32_DIV_CAPY_S3"
 
 /* ---------------- Display (HSPI, see User_Setup_capy_s3.h) ---------------- */

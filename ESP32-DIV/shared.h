@@ -73,13 +73,11 @@ uint16_t uiUniversalColor();
 #endif
 
 /*──────────────────── Project Info ────────────────────*/
-#ifndef ESP32DIV_NAME
-#define ESP32DIV_NAME "ESP32-DIV"
-#endif
 #ifndef ESP32DIV_VERSION
 #define ESP32DIV_VERSION "v1.7.2"
 #endif
 // Name and credits shown on the splash, the About page and the serial banner.
+// The name is also what the device calls itself over Bluetooth and Wi-Fi.
 #ifndef VAULT_PRODUCT_NAME
 #define VAULT_PRODUCT_NAME "VaultRF"
 #endif
@@ -113,7 +111,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 /* Hand-wired ESP32-S3 DevKitC-1 build. Pins are pre-defined in BoardCapyS3.h
  * and picked up by the #ifndef guards below. */
 #ifndef ESP32DIV_BOARD_NAME
-#define ESP32DIV_BOARD_NAME "ESP32-DIV Capy S3"
+#define ESP32DIV_BOARD_NAME "Capy S3"
 #endif
 #ifndef HAS_PCF8574_BUTTONS
 #define HAS_PCF8574_BUTTONS 0
@@ -125,7 +123,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 /* Hand-wired ESP32-WROOM-32U build. Pins are pre-defined in BoardCapy.h and
  * picked up by the #ifndef guards below. */
 #ifndef ESP32DIV_BOARD_NAME
-#define ESP32DIV_BOARD_NAME "ESP32-DIV Capy ESP32U"
+#define ESP32DIV_BOARD_NAME "Capy ESP32U"
 #endif
 #ifndef HAS_PCF8574_BUTTONS
 #define HAS_PCF8574_BUTTONS 0

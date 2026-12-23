@@ -60,7 +60,7 @@ bool ensureBleStackReady() {
   if (rel != ESP_OK && rel != ESP_ERR_INVALID_STATE) {
     Serial.printf("[ble] classic mem_release: %s\n", esp_err_to_name(rel));
   }
-  BLEDevice::init(ESP32DIV_NAME);
+  BLEDevice::init(VAULT_PRODUCT_NAME);
   ready = true;
   Serial.printf("[ble] init done, free heap=%u\n", (unsigned)ESP.getFreeHeap());
   return true;
@@ -5685,7 +5685,7 @@ static bool esbOpenLogFile() {
     esbConfigureRadio();
     return false;
   }
-  s_logFile.println("# ESP32-DIV ESB Sniffer");
+  s_logFile.println("# " VAULT_PRODUCT_NAME " ESB Sniffer");
   s_logFile.println("# format: ms,ch,len,hex");
   s_logFile.flush();
   s_logFileOpen = true;
@@ -8062,8 +8062,8 @@ static const char* kPayloads[] = {
   "hello",
   "Hello World!",
   "test123",
-  "ESP32-DIV",
-  "CiferTech",
+  VAULT_PRODUCT_NAME,
+  "ping",
   "admin",
 };
 static constexpr int kPayloadCount = sizeof(kPayloads) / sizeof(kPayloads[0]);

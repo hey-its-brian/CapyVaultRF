@@ -24,7 +24,7 @@
  * Full wiring table: Capy/WIRING-ESP32U.md
  */
 
-#define ESP32DIV_BOARD_NAME "ESP32-DIV Capy ESP32U"
+#define ESP32DIV_BOARD_NAME "Capy ESP32U"
 #define TOUCH_PROFILE_ID    "ESP32_DIV_CAPY"
 
 /* ---------------- Display (HSPI, see User_Setup_capy.h) ---------------- */
