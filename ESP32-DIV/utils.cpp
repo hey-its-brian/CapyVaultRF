@@ -1394,7 +1394,7 @@ static void terminalCycleBaud() {
   delay(100);
   Serial.begin(baudRates[baudIndex]);
   tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-  tft.setTextColor(TFT_WHITE, TFT_WHITE);
+  tft.setTextColor(uiOnAccent(), uiOnAccent());
   String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
   tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
   delay(10);
@@ -1404,7 +1404,7 @@ static void terminalSetActive(bool active) {
   terminalActive = active;
   delay(10);
   tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-  tft.setTextColor(TFT_WHITE, TFT_WHITE);
+  tft.setTextColor(uiOnAccent(), uiOnAccent());
   if (active) {
     tft.drawCentreString(" Serial Terminal Active ", DISPLAY_WIDTH / 2, 37, 2);
   } else {
@@ -1479,7 +1479,7 @@ void runUI() {
                     delay(100);
                     Serial.begin(baudRates[baudIndex]);
                     tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-                    tft.setTextColor(TFT_WHITE, TFT_WHITE);
+                    tft.setTextColor(uiOnAccent(), uiOnAccent());
                     String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
                     tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
                     delay(10);
@@ -1488,7 +1488,7 @@ void runUI() {
                 case 1:
                     delay(10);
                     tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-                    tft.setTextColor(TFT_WHITE, TFT_WHITE);
+                    tft.setTextColor(uiOnAccent(), uiOnAccent());
                     tft.drawCentreString(" Serial Terminal Active ", DISPLAY_WIDTH / 2, 37, 2);
                     terminalActive = true;
                     break;
@@ -1564,7 +1564,7 @@ void terminalSetup() {
   tft.fillScreen(TFT_BLACK);
 
   tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-  tft.setTextColor(TFT_WHITE, TFT_WHITE);
+  tft.setTextColor(uiOnAccent(), uiOnAccent());
   String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
   tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
 
@@ -2695,7 +2695,7 @@ static void drawListScrollbar(int top, int bottom, int start, int maxVisible) {
   indicatorY = scrollBarY + (start * (scrollBarHeight - indicatorHeight)) /
                             max(1, (int)entries.size() - maxVisible);
   tft.fillRect(scrollBarX, scrollBarY, 3, scrollBarHeight, UI_LINE);
-  tft.fillRect(scrollBarX, indicatorY, 3, indicatorHeight, UI_ACCENT);
+  tft.fillRect(scrollBarX, indicatorY, 3, indicatorHeight, vaultActive() ? V_BRIGHT : UI_ACCENT);
 }
 
 static int s_lastListSel = -1;

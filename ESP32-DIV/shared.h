@@ -15,6 +15,7 @@ uint16_t uiGray();
 uint16_t uiDarkGray();
 uint16_t uiLightGray();
 uint16_t uiTint(uint16_t stock);  // blue shades: V_MID under Vault, else stock
+uint16_t uiOnAccent();            // text on an accent fill: black under Vault, else white
 
 uint16_t uiUniversalColor();
 #define ORANGE uiUniversalColor()
