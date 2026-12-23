@@ -7,7 +7,7 @@ Thanks for taking a look. VaultRF is a personal fork of [ESP32-DIV](https://gith
 
 ## Reporting a bug
 
-Open an [issue](https://github.com/hey-its-brian/VaultRF/issues) with:
+Open an [issue](https://github.com/hey-its-brian/CapyVaultRF/issues) with:
 
 | | |
 |---|---|

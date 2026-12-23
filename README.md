@@ -276,7 +276,7 @@ These are the boards on my own bench. They get the same firmware with a differen
 You need [PlatformIO](https://platformio.org/install/cli). There are no prebuilt binaries yet; it builds from source in a couple of minutes.
 
 ```bash
-git clone https://github.com/hey-its-brian/VaultRF.git
+git clone https://github.com/hey-its-brian/CapyVaultRF.git
 ```
 
 ```bash
@@ -399,6 +399,6 @@ VaultRF is based on **ESP32-DIV** by **CiferTech**. Every radio tool in here, an
 - CiferTech: [github.com/cifertech](https://github.com/cifertech) and [cifertech.net](https://cifertech.net/)
 - Support the original author: [patreon.com/cifertech](https://www.patreon.com/cifertech)
 
-VaultRF is not affiliated with or endorsed by CiferTech. If you want the original firmware, with its own look, prebuilt binaries and web flasher, go to his repository. If something in VaultRF is broken, open an issue [here](https://github.com/hey-its-brian/VaultRF/issues), not there.
+VaultRF is not affiliated with or endorsed by CiferTech. If you want the original firmware, with its own look, prebuilt binaries and web flasher, go to his repository. If something in VaultRF is broken, open an issue [here](https://github.com/hey-its-brian/CapyVaultRF/issues), not there.
 
-VaultRF itself: [github.com/hey-its-brian/VaultRF](https://github.com/hey-its-brian/VaultRF), by [hey-its-brian](https://github.com/hey-its-brian).
+VaultRF itself: [github.com/hey-its-brian/CapyVaultRF](https://github.com/hey-its-brian/CapyVaultRF), by [hey-its-brian](https://github.com/hey-its-brian).
