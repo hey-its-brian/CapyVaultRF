@@ -14,6 +14,7 @@
 #include "utils.h"
 #include "VaultUI.h"
 #include "VaultArt.h"
+#include "VaultGearArt.h"
 
 
 bool notificationVisible = false;
@@ -1226,8 +1227,8 @@ void restoreSdAfterSharedSpi() {
 }
 
 void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, bool center) {
-  int16_t bitmapWidth = 100;
-  int16_t bitmapHeight = 120;
+  int16_t bitmapWidth = VAULT_LOADING_W;
+  int16_t bitmapHeight = VAULT_LOADING_H;
   int16_t logoX = x;
   int16_t logoY = y;
 
@@ -1238,25 +1239,12 @@ void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, 
     logoY = (screenHeight - bitmapHeight) / 2;
   }
 
-  const unsigned char* bitmaps[] = {
-    bitmap_icon_skull_loading_1,
-    bitmap_icon_skull_loading_2,
-    bitmap_icon_skull_loading_3,
-    bitmap_icon_skull_loading_4,
-    bitmap_icon_skull_loading_5,
-    bitmap_icon_skull_loading_6,
-    bitmap_icon_skull_loading_7,
-    bitmap_icon_skull_loading_8,
-    bitmap_icon_skull_loading_9,
-    bitmap_icon_skull_loading_10
-  };
-  const int numFrames = 10;
   const uint16_t ink = vaultActive() ? V_BRIGHT : color;
 
+  // Capybara gear: the cog advances one tooth over the frames, so it loops.
   for (int r = 0; r < repeats; r++) {
-    for (int i = 0; i < numFrames; i++) {
-      tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
-      tft.drawBitmap(logoX, logoY, bitmaps[i], bitmapWidth, bitmapHeight, ink);
+    for (int i = 0; i < VAULT_LOADING_FRAMES; i++) {
+      tft.drawBitmap(logoX, logoY, vault_art_loading[i], bitmapWidth, bitmapHeight, ink, TFT_BLACK);
       delay(frameDelay);
     }
   }
@@ -1273,7 +1261,7 @@ void displayLogo(uint16_t color, int displayTime) {
   tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
   const bool vault = vaultActive();
   const uint16_t textColor = vault ? V_MID : color;
-  tft.drawBitmap(logoX, logoY, vault ? VAULT_SPLASH : bitmap_icon_cifer,
+  tft.drawBitmap(logoX, logoY, VAULT_SPLASH,
                  bitmapWidth, bitmapHeight, vault ? V_BRIGHT : color);
 
   tft.setTextColor(textColor);

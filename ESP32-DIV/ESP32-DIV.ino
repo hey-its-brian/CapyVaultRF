@@ -9,6 +9,7 @@
 #include "config.h"
 #include "ducky.h"
 #include "icon.h"
+#include "VaultGearArt.h"
 #include "ir.h"
 #include "gps.h"
 #include "rfid.h"
@@ -199,7 +200,7 @@ const unsigned char *wifi_submenu_icons[NUM_SUBMENU_ITEMS] = {
     bitmap_icon_wifi,
     bitmap_icon_antenna,
     bitmap_icon_wifi_jammer,
-    bitmap_icon_Skull_3,
+    vault_art_gear16,
     bitmap_icon_eye2,
     bitmap_icon_jammer,
     bitmap_icon_bash,
@@ -214,7 +215,7 @@ const unsigned char *wifi_page0_icons[WIFI_PAGE0_FEATURES] = {
     bitmap_icon_wifi,
     bitmap_icon_antenna,
     bitmap_icon_wifi_jammer,
-    bitmap_icon_Skull_3,
+    vault_art_gear16,
     bitmap_icon_eye2,
     bitmap_icon_jammer,
     bitmap_icon_bash,
@@ -244,7 +245,7 @@ const unsigned char *bluetooth_page1_icons[BT_PAGE1_FEATURES] = {
 
 const unsigned char *nrf_submenu_icons[nrf_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_scanner,
-    bitmap_icon_kill,
+    vault_art_gear16,
     bitmap_icon_analyzer,
     bitmap_icon_follow,
     bitmap_icon_magnifying_glass,
@@ -282,7 +283,7 @@ const unsigned char *rfid_submenu_icons[rfid_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_recycle,
     bitmap_icon_dot_matrix,
     bitmap_icon_key,
-    bitmap_icon_kill,
+    vault_art_gear16,
     bitmap_icon_flash,
     bitmap_icon_devil,
     bitmap_icon_go_back
