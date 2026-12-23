@@ -1649,10 +1649,11 @@ static int  sel = 0;
 static bool dirtySettings = false;
 static bool uiDirty = false;
 
-static const char* items[] = {"Brightness", "NeoPixel", "Auto Scan"};
+static const char* items[] = {"Brightness", "Scanlines", "NeoPixel", "Auto Scan"};
 static const int N = sizeof(items)/sizeof(items[0]);
 
 static uint8_t  last_brightness;
+static bool     last_scanlines;
 static bool     last_neopixel;
 static bool     last_autoScan;
 static int      last_sel;
@@ -1788,8 +1789,9 @@ static void drawSwitchRow(bool on, bool selected, int row) {
   drawSwitchWidgetRow(on, selected, row);
 }
 
-static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 1); }
-static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 2); }
+static void drawScanlines(bool on, bool selected) { drawSwitchRow(on, selected, 1); }
+static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 2); }
+static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 3); }
 
 static Rect backRect(){
   int h = tft.height();
@@ -1851,14 +1853,16 @@ static void drawAll() {
 
   auto& s = settings();
   drawBrightness(s.brightness, sel==0);
-  drawNeoPixel(s.neopixelEnabled, sel==1);
+  drawScanlines(s.scanlines, sel==1);
+  drawNeoPixel(s.neopixelEnabled, sel==2);
   bool autoScan = (s.autoWifiScan || s.autoBleScan);
-  drawAutoScan(autoScan, sel==2);
+  drawAutoScan(autoScan, sel==3);
 
   drawFooter(false, false);
 
   last_sel        = sel;
   last_brightness = s.brightness;
+  last_scanlines  = s.scanlines;
   last_neopixel   = s.neopixelEnabled;
   last_autoScan     = autoScan;
   uiDirty = false;
@@ -1869,22 +1873,27 @@ static void redrawIfChanged() {
 
   if (sel != last_sel) {
     drawCardStatic(0, sel==0);  drawBrightnessWidget(s.brightness);
-    drawCardStatic(1, sel==1);  drawSwitchWidgetRow(s.neopixelEnabled, sel==1, 1);
+    drawCardStatic(1, sel==1);  drawSwitchWidgetRow(s.scanlines, sel==1, 1);
+    drawCardStatic(2, sel==2);  drawSwitchWidgetRow(s.neopixelEnabled, sel==2, 2);
     bool autoScan = (s.autoWifiScan || s.autoBleScan);
-    drawCardStatic(2, sel==2);  drawSwitchWidgetRow(autoScan, sel==2, 2);
+    drawCardStatic(3, sel==3);  drawSwitchWidgetRow(autoScan, sel==3, 3);
     last_sel = sel;
   } else {
     if (s.brightness != last_brightness) {
       drawBrightnessWidget(s.brightness);
       last_brightness = s.brightness;
     }
+    if (s.scanlines != last_scanlines) {
+      drawSwitchWidgetRow(s.scanlines, sel==1, 1);
+      last_scanlines = s.scanlines;
+    }
     if (s.neopixelEnabled != last_neopixel) {
-      drawSwitchWidgetRow(s.neopixelEnabled, sel==1, 1);
+      drawSwitchWidgetRow(s.neopixelEnabled, sel==2, 2);
       last_neopixel = s.neopixelEnabled;
     }
     bool autoScan = (s.autoWifiScan || s.autoBleScan);
     if (autoScan != last_autoScan) {
-      drawSwitchWidgetRow(autoScan, sel==2, 2);
+      drawSwitchWidgetRow(autoScan, sel==3, 3);
       last_autoScan = autoScan;
     }
   }
@@ -1901,6 +1910,16 @@ static bool applyBrightness(uint8_t v){
   dirtySettings = true;
   uiDirty = true;
   lastChangeMs = millis();
+  return true;
+}
+static bool applyScanlines(bool en){
+  auto& s = settings();
+  if (s.scanlines == en) return false;
+  s.scanlines = en;
+  tft.setScanlines(en);
+  dirtySettings = true;
+  lastChangeMs = millis();
+  drawAll();  // repaint everything so the change shows at once
   return true;
 }
 static bool applyNeoPixel(bool en){
@@ -1991,12 +2010,21 @@ static void handleTouch() {
     if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
       uint32_t now = millis();
       if (now - lastToggleMs > 120) {
-        applyNeoPixel(!s.neopixelEnabled);
-        lastToggleMs = now;
+        applyScanlines(!s.scanlines);
+        lastToggleMs = millis();  // do not count the full redraw
       }
     }
   } else if (sel == 2) {
     Rect tr = rSwitchTrack(2);
+    if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
+      uint32_t now = millis();
+      if (now - lastToggleMs > 120) {
+        applyNeoPixel(!s.neopixelEnabled);
+        lastToggleMs = now;
+      }
+    }
+  } else if (sel == 3) {
+    Rect tr = rSwitchTrack(3);
     if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
       uint32_t now = millis();
       if (now - lastToggleMs > 120) {
@@ -2056,16 +2084,18 @@ void loop(){
   if (leftNow && !leftWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
     if (sel==0 && s.brightness>0)      { applyBrightness(s.brightness>8? s.brightness-8:0); }
-    else if (sel==1)                   { applyNeoPixel(false); }
-    else if (sel==2)                   { applyAutoScan(false); }
+    else if (sel==1)                   { applyScanlines(false); }
+    else if (sel==2)                   { applyNeoPixel(false); }
+    else if (sel==3)                   { applyAutoScan(false); }
     changedByButtons=true;
     lastActionMs = now;
   }
   if ((rightNow && !rightWasDown) && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
     if (sel==0 && s.brightness<255)    { applyBrightness(s.brightness+8); }
-    else if (sel==1)                   { applyNeoPixel(true); }
-    else if (sel==2)                   { applyAutoScan(true); }
+    else if (sel==1)                   { applyScanlines(true); }
+    else if (sel==2)                   { applyNeoPixel(true); }
+    else if (sel==3)                   { applyAutoScan(true); }
     changedByButtons=true;
     lastActionMs = now;
   }

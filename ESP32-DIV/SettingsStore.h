@@ -13,6 +13,8 @@ struct AppSettings {
   Theme    theme      = Theme::Vault;
   uint8_t  accentColor = 0;
 
+  bool     scanlines  = true;
+
   bool     neopixelEnabled = false;
 
   bool     autoWifiScan    = true;

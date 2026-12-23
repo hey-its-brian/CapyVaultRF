@@ -126,6 +126,7 @@ bool settingsLoad() {
   s.brightness      = doc["brightness"]      | s.brightness;
   // Stored "theme" and "accentColor" are ignored: Vault is the only theme.
   s.neopixelEnabled = doc["neopixelEnabled"] | s.neopixelEnabled;
+  s.scanlines       = doc["scanlines"]       | s.scanlines;
 
   s.autoWifiScan    = doc["autoWifiScan"]    | s.autoWifiScan;
   s.autoBleScan     = doc["autoBleScan"]     | s.autoBleScan;
@@ -172,6 +173,7 @@ bool settingsSave() {
   doc["theme"]           = (uint8_t)s.theme;
   doc["accentColor"]     = s.accentColor;
   doc["neopixelEnabled"] = s.neopixelEnabled;
+  doc["scanlines"]       = s.scanlines;
 
   doc["autoWifiScan"]    = s.autoWifiScan;
   doc["autoBleScan"]     = s.autoBleScan;

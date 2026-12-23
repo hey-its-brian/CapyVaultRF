@@ -4652,6 +4652,8 @@ void setup() {
 
   tft.init();
   tft.setRotation(TFT_ROTATION);
+  // The default for now; applied again once settings.json has been read.
+  tft.setScanlines(settings().scanlines);
 
   ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RESOLUTION);
 #if BACKLIGHT_PIN >= 0
@@ -4677,6 +4679,7 @@ void setup() {
   settingsApplyBoardTouchDefaults();
   Serial.println("[boot] settings defaults (v1, SD deferred)");
 #endif
+  tft.setScanlines(settings().scanlines);
   applyThemeToPalette(settings().theme);
   setBrightness(settings().brightness);
 

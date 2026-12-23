@@ -13,9 +13,11 @@ pio run -e capy_esp32u -t upload     # ESP32-WROOM-32U DevKit
 
 ## Theme
 
-Vault is the only theme. The Theme and Accent settings were removed, so the Settings screen has three rows: Brightness, NeoPixel and Auto Scan. Theme and accent values in an existing settings file are ignored.
+Vault is the only theme. The Theme and Accent settings were removed, so the Settings screen has four rows: Brightness, Scanlines, NeoPixel and Auto Scan. Theme and accent values in an existing settings file are ignored.
 
 Submenus show a small category label under the status bar.
+
+The Scanlines switch in Settings gives the screen faint CRT scanlines by drawing every third pixel row 20 percent darker. It is on by default. It does not cover large-digit fonts (4 to 8), smooth fonts or direct image pushes, none of which the menus use; on the 8-bit GPS panel the darkening is only approximate.
 
 On the ESP32-WROOM-32U, CYD and V1 builds, saved settings are not read back at boot (unchanged from the base firmware), so brightness and switches return to defaults after a restart.
 
@@ -208,7 +210,7 @@ ESP32-DIV is an open-source, multi-band wireless toolkit built on the **ESP32-S3
 | SD File Manager | Browses and manages files on the SD card |
 | Update Firmware | Flashes new firmware from SD |
 | Touch Calibrate | Four-corner XPT2046 touchscreen calibration |
-| Settings | Brightness, NeoPixel, background auto-scan |
+| Settings | Brightness, Scanlines, NeoPixel, background auto-scan |
 
 </details>
 
