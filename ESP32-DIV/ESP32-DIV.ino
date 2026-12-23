@@ -663,19 +663,29 @@ static void drawTouchNavBar() {
 
   layoutTouchNavBtns();
 
-  tft.fillRect(0, barY, barW, barH, UI_FG);
-  tft.drawFastHLine(0, barY, barW, UI_LINE);
+  // Vault: square outline per slot, bright labels and icons.
+  const bool vault = vaultActive();
+  const uint16_t barBg    = vault ? V_BG     : UI_FG;
+  const uint16_t lineCol  = vault ? V_DIM    : UI_LINE;
+  const uint16_t textCol  = vault ? V_BRIGHT : UI_TEXT;
+  const uint16_t backCol  = vault ? V_BRIGHT : UI_ICON;
+  const uint16_t idleCol  = vault ? V_DIM    : LIGHT_GRAY;
+
+  tft.fillRect(0, barY, barW, barH, barBg);
+  tft.drawFastHLine(0, barY, barW, lineCol);
 
   for (int i = 0; i < 5; ++i) {
     const auto& b = s_touchNavBtns[i];
-    if (i > 0) {
-      tft.drawFastVLine(b.x, barY + 3, barH - 6, UI_LINE);
+    if (vault) {
+      tft.drawRect(b.x, b.y, b.w, b.h, lineCol);
+    } else if (i > 0) {
+      tft.drawFastVLine(b.x, barY + 3, barH - 6, lineCol);
     }
 
     if (s_touchNavLabels[i] && s_touchNavLabels[i][0]) {
       tft.setTextDatum(MC_DATUM);
-      const uint16_t txtColor = (i == 2) ? UI_ICON : UI_TEXT;
-      tft.setTextColor(txtColor, UI_FG);
+      const uint16_t txtColor = (i == 2) ? backCol : textCol;
+      tft.setTextColor(txtColor, barBg);
       const String fit = fitTouchNavLabel(s_touchNavLabels[i], b.w - 8);
       tft.drawString(fit, b.x + b.w / 2, b.y + b.h / 2, 1);
     } else {
@@ -683,7 +693,7 @@ static void drawTouchNavBar() {
       const int iy = b.y + (b.h - kIconSize) / 2;
       const bool inactiveSlot = s_touchNavLabelsConfigured && !s_touchNavLabels[i];
       const unsigned char* icon = inactiveSlot ? bitmap_icon_dots : kIcons[i];
-      const uint16_t iconColor = inactiveSlot ? LIGHT_GRAY : ((i == 2) ? UI_ICON : UI_TEXT);
+      const uint16_t iconColor = inactiveSlot ? idleCol : ((i == 2) ? backCol : textCol);
       tft.drawBitmap(ix, iy, icon, kIconSize, kIconSize, iconColor);
     }
   }

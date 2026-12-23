@@ -12,6 +12,8 @@
 #include "gps.h"
 #include "shared.h"
 #include "utils.h"
+#include "VaultUI.h"
+#include "VaultArt.h"
 
 
 bool notificationVisible = false;
@@ -338,7 +340,8 @@ static inline uint16_t btnText(ButtonStyle style, bool disabled) {
 
 void drawFooterBg() {
 
-  tft.fillRect(0, tft.height() - FOOTER_H, tft.width(), FOOTER_H, FEATURE_BG);
+  const uint16_t bg = vaultActive() ? V_BG : FEATURE_BG;
+  tft.fillRect(0, tft.height() - FOOTER_H, tft.width(), FOOTER_H, bg);
 }
 
 void drawButtonRect(int x, int y, int w, int h,
@@ -354,6 +357,17 @@ void drawButtonRect(int x, int y, int w, int h,
   uint16_t fill = btnFill(style, pressed, disabled);
   uint16_t edge = btnBorder(style, disabled);
   uint16_t txt  = btnText(style, disabled);
+
+  if (vaultActive()) {
+    // Square outline, inverted while pressed, amber for Danger.
+    r = 0;
+    const bool danger = (style == ButtonStyle::Danger);
+    const uint16_t ink = disabled ? V_DIM : (danger ? V_WARN : V_BRIGHT);
+    const bool inverted = pressed && !disabled;
+    fill = inverted ? ink : V_BG;
+    edge = inverted ? ink : ((danger && !disabled) ? V_WARN : V_DIM);
+    txt  = inverted ? V_BG : ink;
+  }
 
   tft.fillRoundRect(x, y, w, h, r, fill);
   tft.drawRoundRect(x, y, w, h, r, edge);
@@ -578,6 +592,18 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
       (wardBlinkPhase != lastWardBlinkPhase) && !battCh && wifiHalf == lastWifiHalf &&
       bleHalf == lastBleHalf && tempBand == lastTempBand && sdSnap == lastSdSnap;
 
+  // Vault: black bar, one mid green ink; warnings stay amber or red.
+  const bool vault = vaultActive();
+  const uint16_t barBg    = vault ? V_BG    : UI_LABLE;
+  const uint16_t frameCol = vault ? V_MID   : TFT_WHITE;
+  const uint16_t okCol    = vault ? V_MID   : GREEN;
+  const uint16_t alertCol = vault ? V_ALERT : TFT_RED;
+  const uint16_t warnCol  = vault ? V_WARN  : TFT_YELLOW;
+  const uint16_t satCol   = vault ? V_MID   : TFT_ORANGE;
+  const uint16_t bleOnCol = vault ? V_MID   : TFT_CYAN;
+  const uint16_t bleOffCol = vault ? V_DIM  : TFT_WHITE;
+  const uint16_t sepCol   = vault ? V_DIM   : TFT_WHITE;
+
   if (wardBlinkOnly) {
     constexpr int kBarH   = 20;
     constexpr int kY      = 4;
@@ -588,12 +614,12 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
     constexpr int kBleDrawX = kBleIx + 25;
     const int wardGpsX    = kBleDrawX - kGap - kIconW;
     if (wardSatVisible) {
-      tft.drawBitmap(wardGpsX, kIconY, bitmap_icon_satellite, kIconW, kIconW, TFT_ORANGE);
+      tft.drawBitmap(wardGpsX, kIconY, bitmap_icon_satellite, kIconW, kIconW, satCol);
     } else {
-      tft.fillRect(wardGpsX, kIconY, kIconW, kIconW, UI_LABLE);
+      tft.fillRect(wardGpsX, kIconY, kIconW, kIconW, barBg);
     }
     if (bottomSeparator) {
-      tft.drawFastHLine(0, kBarH - 1, tft.width(), TFT_WHITE);
+      tft.drawFastHLine(0, kBarH - 1, tft.width(), sepCol);
     }
     lastWardBlinkPhase = wardBlinkPhase;
     return;
@@ -606,17 +632,17 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
     int x = 7;
     int y = 4;
 
-    tft.fillRect(0, 0, tft.width(), barHeight, UI_LABLE);
+    tft.fillRect(0, 0, tft.width(), barHeight, barBg);
 
-    tft.drawRoundRect(x, y, 22, 10, 2, TFT_WHITE);
-    tft.fillRect(x + 22, y + 3, 2, 4, TFT_WHITE);
+    tft.drawRoundRect(x, y, 22, 10, 2, frameCol);
+    tft.fillRect(x + 22, y + 3, 2, 4, frameCol);
 
     int batteryLevelWidth = ::map(batteryPercentage, 0, 100, 0, 20);
-    uint16_t batteryColor = (batteryPercentage > 20) ? GREEN : TFT_RED;
+    uint16_t batteryColor = (batteryPercentage > 20) ? okCol : alertCol;
     tft.fillRoundRect(x + 2, y + 2, batteryLevelWidth, 6, 1, batteryColor);
 
     tft.setCursor(x + 30, y + 2);
-    tft.setTextColor(GREEN, UI_LABLE);
+    tft.setTextColor(okCol, barBg);
     tft.setTextFont(1);
     tft.setTextSize(1);
     tft.print(String(batteryPercentage) + "%");
@@ -633,16 +659,15 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
     int iconY               = y - 2;
 
     int clearWidth = tft.width() - bleIconX;
-    tft.fillRect(bleIconX, 0, clearWidth, barHeight, UI_LABLE);
+    tft.fillRect(bleIconX, 0, clearWidth, barHeight, barBg);
 
     const int bleDrawX = bleIconX + 25;
     if (wardSatVisible) {
       const int wardGpsX = bleDrawX - gap - iconW;
-      tft.drawBitmap(wardGpsX, iconY, bitmap_icon_satellite, iconW, iconW, TFT_ORANGE);
+      tft.drawBitmap(wardGpsX, iconY, bitmap_icon_satellite, iconW, iconW, satCol);
     }
 
-    uint16_t wifiColor = (wifiDevices > 0) ? GREEN : TFT_WHITE;
-    uint16_t bleColor  = (bleDevices  > 0) ? TFT_CYAN  : TFT_WHITE;
+    uint16_t bleColor  = (bleDevices  > 0) ? bleOnCol : bleOffCol;
 
     int wifiStrength = 0;
     if (wifiDevices > 0) {
@@ -659,31 +684,31 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
       const int barX      = wifiX + i * 6;
 
       if (wifiStrength > i * 25) {
-        tft.fillRoundRect(barX, wifiY - sigBarH, barWidth, sigBarH, 1, GREEN);
+        tft.fillRoundRect(barX, wifiY - sigBarH, barWidth, sigBarH, 1, okCol);
       } else {
-        tft.drawRoundRect(barX, wifiY - sigBarH, barWidth, sigBarH, 1, TFT_WHITE);
+        tft.drawRoundRect(barX, wifiY - sigBarH, barWidth, sigBarH, 1, frameCol);
       }
     }
 
     tft.drawBitmap(bleIconX + 25, iconY, bitmap_icon_ble, 16, 16, bleColor);
-    tft.setTextColor(bleColor, UI_LABLE);
+    tft.setTextColor(bleColor, barBg);
 
     if (internalTemp == 53.33f) {
-      tft.drawBitmap(tempIconX + 10, y - 2, bitmap_icon_temp, 16, 16, TFT_YELLOW);
+      tft.drawBitmap(tempIconX + 10, y - 2, bitmap_icon_temp, 16, 16, warnCol);
     } else if (internalTemp > 55) {
-      tft.drawBitmap(tempIconX + 10, y - 2, bitmap_icon_temp, 16, 16, TFT_RED);
+      tft.drawBitmap(tempIconX + 10, y - 2, bitmap_icon_temp, 16, 16, alertCol);
     } else {
-      tft.drawBitmap(tempIconX + 10, y - 2, bitmap_icon_temp, 16, 16, GREEN);
+      tft.drawBitmap(tempIconX + 10, y - 2, bitmap_icon_temp, 16, 16, okCol);
     }
 
     if (sdCardPresent) {
-      tft.drawBitmap(sdIconX + 10, y - 2, bitmap_icon_sdcard, 16, 16, GREEN);
+      tft.drawBitmap(sdIconX + 10, y - 2, bitmap_icon_sdcard, 16, 16, okCol);
     } else {
-      tft.drawBitmap(sdIconX + 10, y - 2, bitmap_icon_nullsdcard, 16, 16, TFT_RED);
+      tft.drawBitmap(sdIconX + 10, y - 2, bitmap_icon_nullsdcard, 16, 16, alertCol);
     }
 
     if (bottomSeparator) {
-      tft.drawFastHLine(0, barHeight - 1, tft.width(), TFT_WHITE);
+      tft.drawFastHLine(0, barHeight - 1, tft.width(), sepCol);
     }
 
     lastBatteryPercentage = batteryPercentage;
@@ -1228,11 +1253,12 @@ void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, 
     bitmap_icon_skull_loading_10
   };
   const int numFrames = 10;
+  const uint16_t ink = vaultActive() ? V_BRIGHT : color;
 
   for (int r = 0; r < repeats; r++) {
     for (int i = 0; i < numFrames; i++) {
       tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
-      tft.drawBitmap(logoX, logoY, bitmaps[i], bitmapWidth, bitmapHeight, color);
+      tft.drawBitmap(logoX, logoY, bitmaps[i], bitmapWidth, bitmapHeight, ink);
       delay(frameDelay);
     }
   }
@@ -1247,9 +1273,12 @@ void displayLogo(uint16_t color, int displayTime) {
   int16_t logoY = (screenHeight - bitmapHeight) / 2 - 20;
 
   tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
-  tft.drawBitmap(logoX, logoY, bitmap_icon_cifer, bitmapWidth, bitmapHeight, color);
+  const bool vault = vaultActive();
+  const uint16_t textColor = vault ? V_MID : color;
+  tft.drawBitmap(logoX, logoY, vault ? vault_art_splash : bitmap_icon_cifer,
+                 bitmapWidth, bitmapHeight, vault ? V_BRIGHT : color);
 
-  tft.setTextColor(color);
+  tft.setTextColor(textColor);
   tft.setTextFont(1);
 
   tft.setTextSize(2);
@@ -1270,6 +1299,30 @@ void displayLogo(uint16_t color, int displayTime) {
   tft.setCursor(textX, textY);
   // Version is intentionally NOT obfuscated.
   tft.print(ESP32DIV_VERSION);
+
+  if (vault) {
+    // Cosmetic boot log. Only two rows fit under the version line, so it scrolls.
+    static const char* const kBootLines[] = {
+      "INIT DISPLAY... OK",
+      "INIT RADIO BUS... OK",
+      "MOUNT STORAGE... OK",
+      "LOADING VAULT EDITION",
+    };
+    constexpr int kLogX = 57;  // centres the longest line (126 px)
+    constexpr int kLogY = 304;
+    constexpr int kRowH = 8;
+    tft.setTextColor(V_DIM, V_BG);
+    for (int i = 0; i < 4; ++i) {
+      tft.fillRect(0, kLogY, screenWidth, 2 * kRowH, V_BG);
+      if (i > 0) {
+        tft.setCursor(kLogX, kLogY);
+        tft.print(kBootLines[i - 1]);
+      }
+      tft.setCursor(kLogX, i > 0 ? kLogY + kRowH : kLogY);
+      tft.print(kBootLines[i]);
+      delay(60);
+    }
+  }
 
   Serial.println("==================================");
   serialPrintObf(OBF_PN, sizeof(OBF_PN), true);
