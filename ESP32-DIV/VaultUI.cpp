@@ -163,7 +163,7 @@ void vaultDrawHome(int selected, int lastSelected, bool full) {
     }
     drawRule(selected);
 
-    tft.drawBitmap(FIGURE_X, FIGURE_Y, vault_art_figure, FIGURE_W, FIGURE_H, V_BRIGHT);
+    tft.drawBitmap(FIGURE_X, FIGURE_Y, VAULT_FIGURE, FIGURE_W, FIGURE_H, V_BRIGHT);
     drawCondition("2.4G", BAR_RIGHT, 116, 100);
     drawCondition("SUBG", BAR_RIGHT, 164, 100);
 
@@ -181,12 +181,12 @@ void vaultDrawHome(int selected, int lastSelected, bool full) {
 }
 
 void vaultDrawHeader(const char* title) {
-  tft.setTextFont(2);
+  tft.fillRect(0, 20, tft.width(), 10, V_BG);
+  tft.setTextFont(1);
   tft.setTextSize(1);
   tft.setTextColor(V_BRIGHT, V_BG);
-  tft.setCursor(10, 24);
+  tft.setCursor(10, 21);
   tft.print(title);
-  tft.drawFastHLine(0, V_HEADER_BOTTOM - 1, tft.width(), V_DIM);
 }
 
 void vaultDrawListRow(int y, const unsigned char* icon, const char* label, bool selected) {

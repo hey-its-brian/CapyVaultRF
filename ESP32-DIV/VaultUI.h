@@ -26,10 +26,7 @@ void vaultTabRect(int i, int16_t& x, int16_t& y, int16_t& w, int16_t& h);
 // the rule and any condition bar whose value moved.
 void vaultDrawHome(int selected, int lastSelected, bool full);
 
-// First y below the list header; a screen whose top row is higher has no room.
-constexpr int V_HEADER_BOTTOM = 43;
-
-// Category name above a list, for screens whose rows leave room for it.
+// Small category label between the status bar and the first list row.
 void vaultDrawHeader(const char* title);
 
 // One 28 px full-width list row with a 16x16 icon; selected is inverted.

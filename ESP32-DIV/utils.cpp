@@ -1275,7 +1275,7 @@ void displayLogo(uint16_t color, int displayTime) {
   tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
   const bool vault = vaultActive();
   const uint16_t textColor = vault ? V_MID : color;
-  tft.drawBitmap(logoX, logoY, vault ? vault_art_splash : bitmap_icon_cifer,
+  tft.drawBitmap(logoX, logoY, vault ? VAULT_SPLASH : bitmap_icon_cifer,
                  bitmapWidth, bitmapHeight, vault ? V_BRIGHT : color);
 
   tft.setTextColor(textColor);
@@ -1721,21 +1721,20 @@ static Rect rBrightKnob(uint8_t v) {
   int y = tr.y + tr.h/2 - d/2;
   return makeRect(x, y, d, d);
 }
-static void drawBrightnessWidget(uint8_t v, bool selected) {
+static void drawBrightnessWidget(uint8_t v, bool ) {
   tft.startWrite();
   wipeBrightnessWidgetArea();
 
   Rect tr = rBrightTrack();
 
-  tft.fillRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, UI_BG);
-  tft.drawRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, cardEdge);
+  tft.fillRect(tr.x, tr.y, tr.w, tr.h, V_BG);
+  tft.drawRect(tr.x, tr.y, tr.w, tr.h, V_DIM);
 
-  int fw = (int)((uint32_t)v * tr.w / 255u);
-  tft.fillRoundRect(tr.x, tr.y, fw+2, tr.h, tr.h/2, UI_ICON);
+  int fw = (int)((uint32_t)v * (tr.w - 2) / 255u);
+  tft.fillRect(tr.x + 1, tr.y + 1, fw, tr.h - 2, V_MID);
 
   Rect kb = rBrightKnob(v);
-  tft.fillCircle(kb.x + kb.w/2, kb.y + kb.h/2, kb.w/2, UI_FG);
-  tft.drawCircle(kb.x + kb.w/2, kb.y + kb.h/2, kb.w/2, selected ? UI_ICON : UI_FG);
+  tft.fillRect(kb.x, kb.y, kb.w, kb.h, V_BRIGHT);
 
   int bx = tr.x + tr.w + 6, by = tr.y - 2, bw = 34, bh = tr.h + 4;
   tft.fillRoundRect(bx+1, by+1, bw, bh, 4, blend565(UI_BG, UI_FG, 28));
@@ -1776,18 +1775,11 @@ static void drawSwitchWidgetRow(bool on, bool , int row) {
 
   Rect tr = rSwitchTrack(row);
 
-  tft.fillRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, UI_BG);
-  tft.drawRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, cardEdge);
-
-  if (on) {
-    tft.fillRoundRect(tr.x+1, tr.y+1, tr.w-2, tr.h-2, tr.h/2, UI_ICON);
-  }
+  tft.fillRect(tr.x, tr.y, tr.w, tr.h, on ? V_DIM : V_BG);
+  tft.drawRect(tr.x, tr.y, tr.w, tr.h, V_DIM);
 
   Rect kb = rSwitchKnob(on, row);
-  uint16_t knobBody  = UI_FG;
-  uint16_t knobEdge  = on ? UI.accent : UI_FG;
-  tft.fillCircle(kb.x+kb.w/2, kb.y+kb.h/2, kb.w/2, knobBody);
-  tft.drawCircle(kb.x+kb.w/2, kb.y+kb.h/2, kb.w/2, knobEdge);
+  tft.fillRect(kb.x, kb.y, kb.w, kb.h, on ? V_BRIGHT : V_MID);
 
   setLabelFont();
   tft.setTextColor(textStrong, UI_BG);

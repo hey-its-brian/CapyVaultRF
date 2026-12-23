@@ -927,12 +927,9 @@ void displaySubmenu() {
     tft.setTextFont(2);
     tft.setTextSize(1);
 
-    if (!submenu_initialized) {
+    const bool fullRedraw = !submenu_initialized;
+    if (fullRedraw) {
         tft.fillScreen(vaultActive() ? V_BG : UI_BG);
-        // Rows never move (touch depends on them), so the header needs a free top.
-        if (vaultActive() && submenuItemY(0) >= V_HEADER_BOTTOM) {
-            vaultDrawHeader(menu_items[current_menu_index]);
-        }
 
         for (int i = 0; i < active_submenu_size; i++) {
             const int yPos = submenuItemY(i);
@@ -997,6 +994,9 @@ void displaySubmenu() {
     }
 
     drawStatusBar(currentBatteryVoltage, true);
+    if (fullRedraw) {
+        vaultDrawHeader(menu_items[current_menu_index]);
+    }
 }
 
 void displayPagedSubmenu() {
@@ -1007,9 +1007,9 @@ void displayPagedSubmenu() {
     tft.setTextFont(2);
     tft.setTextSize(1);
 
-    if (!submenu_initialized) {
+    const bool fullRedraw = !submenu_initialized;
+    if (fullRedraw) {
         tft.fillScreen(vaultActive() ? V_BG : UI_BG);
-        // No header: row 0 sits at y=30, leaving no room for one.
         for (int i = 0; i < featureCount; i++) {
             const int yPos = 30 + i * 30;
             if (vaultActive()) {
@@ -1069,6 +1069,9 @@ void displayPagedSubmenu() {
     }
 
     drawStatusBar(currentBatteryVoltage, true);
+    if (fullRedraw) {
+        vaultDrawHeader(menu_items[current_menu_index]);
+    }
 }
 
 void displayOtherMenuGrid() {

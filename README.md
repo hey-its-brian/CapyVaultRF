@@ -11,17 +11,25 @@ pio run -t upload                    # ESP32-S3 DevKitC-1 (default, capy_s3)
 pio run -e capy_esp32u -t upload     # ESP32-WROOM-32U DevKit
 ```
 
-## Themes
+## Theme
 
-There are three: Vault (the default), Dark and Light. Change it on the theme row of the Settings menu, with the left and right buttons or by tapping a name. Dark and Light look as they did before. The boot splash is always Vault-styled because it is drawn before settings load.
+Vault is the only theme. The Theme and Accent settings were removed, so the Settings screen has three rows: Brightness, NeoPixel and Auto Scan. Theme and accent values in an existing settings file are ignored.
+
+Submenus show a small category label under the status bar.
 
 ## Replacing the art
 
-There are two slots, both 1-bit: `figure` (64x96, home screen) and `splash` (150x150, boot). Put personal images in `art/user/`, which is gitignored, then run the converter (needs Pillow) and rebuild:
+There are two slots, both 1-bit: `figure` (64x96, home screen) and `splash` (150x150, boot). Put personal images in `art/user/`, run the converter (needs Pillow) and rebuild:
 
 ```sh
 python3 tools/art2bitmap.py figure art/user/figure.png --thicken 9 --threshold 100
 python3 tools/art2bitmap.py splash art/user/splash.png
+```
+
+The converter writes `ESP32-DIV/VaultArtUser.h`, creating it if needed. That file and `art/user/` are gitignored, and the firmware uses your art in place of the built-in art for each slot present. To go back to the built-in art for a slot:
+
+```sh
+python3 tools/art2bitmap.py --reset figure
 ```
 
 The image is flattened onto white, scaled to fit the slot and centred; dark pixels are drawn.
@@ -30,10 +38,12 @@ The image is flattened onto white, scaled to fit the slot and centred; dark pixe
 |--------|--------|
 | `--threshold N` | Gray levels below N are drawn (default 128) |
 | `--thicken N` | Widen dark lines before downscaling; N is odd and 3 or more, 0 is off |
-| `--invert` | For light art on a dark background |
+| `--invert` | For light art on a dark background; transparent areas stay blank |
 | `--dither` | Floyd-Steinberg dither; `--threshold` is ignored |
+| `--builtin` | Write the tracked `ESP32-DIV/VaultArt.h` instead; only for regenerating the shipped art |
+| `--reset SLOT` | Remove a slot from `VaultArtUser.h`; the file is deleted when no slot is left |
 
-The converter writes into `ESP32-DIV/VaultArt.h`, which is tracked. Do not commit that file while it holds personal art; `git restore ESP32-DIV/VaultArt.h` brings back the shipped art. The shipped art is original, with sources in `art/original/`.
+The shipped art is original, with sources in `art/original/`.
 
 ## Compile checks for stock boards
 

@@ -3,14 +3,16 @@
 
 Usage: python3 tools/art2bitmap.py <slot> <png> [options]
 
-The image is flattened onto white, scaled to fit the slot (aspect ratio kept)
-and centred. Dark pixels become set bits, in TFT_eSPI drawBitmap order (MSB
-first, rows padded to a byte). Only the named slot's block in
-ESP32-DIV/VaultArt.h is rewritten. Needs Pillow.
+The image is flattened onto white (black with --invert), scaled to fit the slot
+(aspect ratio kept) and centred. Dark pixels become set bits, in TFT_eSPI
+drawBitmap order (MSB first, rows padded to a byte). Needs Pillow.
 
-The shipped art was made with:
-    python3 tools/art2bitmap.py figure art/original/figure.png --thicken 9 --threshold 100
-    python3 tools/art2bitmap.py splash art/original/splash.png
+By default the named slot is written to ESP32-DIV/VaultArtUser.h, which is
+gitignored, and the firmware uses it instead of the built-in art.
+`--reset <slot>` removes it again. `--builtin` rewrites the slot's block in the
+tracked ESP32-DIV/VaultArt.h; the shipped art was made with:
+    python3 tools/art2bitmap.py figure art/original/figure.png --builtin --thicken 9 --threshold 100
+    python3 tools/art2bitmap.py splash art/original/splash.png --builtin
 """
 
 import argparse
@@ -25,7 +27,9 @@ SLOTS = {
     "splash": (150, 150),
 }
 
-HEADER = Path(__file__).resolve().parent.parent / "ESP32-DIV" / "VaultArt.h"
+SKETCH = Path(__file__).resolve().parent.parent / "ESP32-DIV"
+HEADER = SKETCH / "VaultArt.h"
+USER_HEADER = SKETCH / "VaultArtUser.h"
 
 
 def convert(img, slot, threshold=128, dither=False, invert=False, thicken=0):
@@ -33,8 +37,9 @@ def convert(img, slot, threshold=128, dither=False, invert=False, thicken=0):
     width, height = SLOTS[slot]
 
     rgba = img.convert("RGBA")
-    white = Image.new("RGBA", rgba.size, "white")
-    gray = Image.alpha_composite(white, rgba).convert("L")
+    # Transparency must end up as background, so go black if inverting.
+    backdrop = Image.new("RGBA", rgba.size, "black" if invert else "white")
+    gray = Image.alpha_composite(backdrop, rgba).convert("L")
     # Invert and thicken before padding, so the padding is always background.
     if invert:
         gray = ImageOps.invert(gray)
@@ -55,7 +60,7 @@ def convert(img, slot, threshold=128, dither=False, invert=False, thicken=0):
     return ink.convert("1", dither=Image.NONE).tobytes()
 
 
-def _block(slot, data):
+def _block(slot, data, user=False):
     """Text of one slot, from its BEGIN marker line to its END marker line."""
     width, height = SLOTS[slot]
     stride = (width + 7) // 8
@@ -65,12 +70,39 @@ def _block(slot, data):
         "  " + " ".join(f"0x{b:02X}," for b in data[i:i + stride]) + "\n"
         for i in range(0, len(data), stride)
     )
+    define = f"#define VAULT_USER_{slot.upper()} 1\n" if user else ""
+    name = f"vault_{'user' if user else 'art'}_{slot}"
     return (f"// BEGIN {slot}\n"
+            f"{define}"
             f"// {width}x{height}\n"
-            f"const unsigned char vault_art_{slot}[] PROGMEM = {{\n"
+            f"const unsigned char {name}[] PROGMEM = {{\n"
             f"{rows}"
             f"}};\n"
             f"// END {slot}\n")
+
+
+# Tail of VaultArt.h: pulls in personal art, if any, and picks what to draw.
+_ACCESSORS = """\
+#if __has_include("VaultArtUser.h")
+#include "VaultArtUser.h"
+#endif
+
+#ifdef VAULT_USER_FIGURE
+#define VAULT_FIGURE vault_user_figure
+#else
+#define VAULT_FIGURE vault_art_figure
+#endif
+
+#ifdef VAULT_USER_SPLASH
+#define VAULT_SPLASH vault_user_splash
+#else
+#define VAULT_SPLASH vault_art_splash
+#endif
+"""
+
+
+def _slot_pattern(slot):
+    return re.compile(rf"^// BEGIN {slot}\n.*?^// END {slot}\n", re.M | re.S)
 
 
 def _empty_header():
@@ -84,7 +116,8 @@ def _empty_header():
             "\n"
             "#include <pgmspace.h>\n"
             "\n"
-            f"{blocks}")
+            f"{blocks}"
+            f"\n{_ACCESSORS}")
 
 
 def write_slot(header_path, slot, data):
@@ -92,11 +125,48 @@ def write_slot(header_path, slot, data):
     path = Path(header_path)
     block = _block(slot, data)
     text = path.read_text() if path.exists() else _empty_header()
-    pattern = re.compile(rf"^// BEGIN {slot}\n.*?^// END {slot}\n", re.M | re.S)
-    text, count = pattern.subn(lambda _: block, text)
+    text, count = _slot_pattern(slot).subn(lambda _: block, text)
     if count != 1:
         raise ValueError(f"{path}: expected one '{slot}' block, found {count}")
     path.write_text(text)
+
+
+def _user_blocks(path):
+    """The slot blocks already in the user header, by slot."""
+    text = path.read_text() if path.exists() else ""
+    found = {slot: _slot_pattern(slot).search(text) for slot in SLOTS}
+    return {slot: match.group(0) for slot, match in found.items() if match}
+
+
+def _save_user_blocks(path, blocks):
+    """Write the user header, or delete it when no slot is left."""
+    if not blocks:
+        path.unlink(missing_ok=True)
+        return
+    body = "\n".join(blocks[slot] for slot in SLOTS if slot in blocks)
+    path.write_text("#pragma once\n"
+                    "\n"
+                    "// Personal Vault art. Untracked; written by tools/art2bitmap.py.\n"
+                    "\n"
+                    "#include <pgmspace.h>\n"
+                    "\n"
+                    f"{body}")
+
+
+def write_user_slot(path, slot, data):
+    """Add or replace one slot in the user header."""
+    path = Path(path)
+    blocks = _user_blocks(path)
+    blocks[slot] = _block(slot, data, user=True)
+    _save_user_blocks(path, blocks)
+
+
+def reset_user_slot(path, slot):
+    """Remove one slot from the user header."""
+    path = Path(path)
+    blocks = _user_blocks(path)
+    blocks.pop(slot, None)
+    _save_user_blocks(path, blocks)
 
 
 def _filter_size(value):
@@ -106,10 +176,15 @@ def _filter_size(value):
     return size
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("slot", choices=SLOTS)
-    parser.add_argument("png", type=Path)
+    parser.add_argument("slot", nargs="?", choices=SLOTS)
+    parser.add_argument("png", nargs="?", type=Path)
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--builtin", action="store_true",
+                        help="write the tracked VaultArt.h (shipped art only)")
+    target.add_argument("--reset", choices=SLOTS, metavar="SLOT",
+                        help="remove SLOT from VaultArtUser.h")
     parser.add_argument("--threshold", type=int, default=128,
                         help="gray levels below this are set (default 128)")
     parser.add_argument("--dither", action="store_true",
@@ -120,13 +195,26 @@ def main():
                         help="widen dark lines with an NxN minimum filter "
                              "(source pixels) before downscaling; odd N, "
                              "0 disables (default)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    if args.reset:
+        if args.slot or args.png:
+            parser.error("--reset takes only the slot name")
+        reset_user_slot(USER_HEADER, args.reset)
+        print(f"{args.reset}: removed from {USER_HEADER}")
+        return
+    if not args.slot or not args.png:
+        parser.error("slot and png are required")
 
     with Image.open(args.png) as img:
         data = convert(img, args.slot, args.threshold, args.dither,
                        args.invert, args.thicken)
-    write_slot(HEADER, args.slot, data)
-    print(f"{args.slot}: wrote {len(data)} bytes to {HEADER}")
+    header = HEADER if args.builtin else USER_HEADER
+    if args.builtin:
+        write_slot(header, args.slot, data)
+    else:
+        write_user_slot(header, args.slot, data)
+    print(f"{args.slot}: wrote {len(data)} bytes to {header}")
 
 
 if __name__ == "__main__":

@@ -262,3 +262,19 @@ const unsigned char vault_art_splash[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 // END splash
+
+#if __has_include("VaultArtUser.h")
+#include "VaultArtUser.h"
+#endif
+
+#ifdef VAULT_USER_FIGURE
+#define VAULT_FIGURE vault_user_figure
+#else
+#define VAULT_FIGURE vault_art_figure
+#endif
+
+#ifdef VAULT_USER_SPLASH
+#define VAULT_SPLASH vault_user_splash
+#else
+#define VAULT_SPLASH vault_art_splash
+#endif

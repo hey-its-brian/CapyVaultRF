@@ -3,6 +3,7 @@
 
 # User-supplied artwork never gets committed
 art/user/
+ESP32-DIV/VaultArtUser.h
 
 # Python tooling
 tools/.venv/

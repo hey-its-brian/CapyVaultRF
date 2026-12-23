@@ -1,5 +1,6 @@
 import re
 
+import pytest
 from PIL import Image
 
 import art2bitmap
@@ -33,3 +34,68 @@ def test_only_named_slot_block_changes(tmp_path):
     art2bitmap.write_slot(header, "figure", bytes([0xA5]) * (8 * 96))
     assert block(b"splash") == splash_before
     assert block(b"figure") != figure_before
+
+
+@pytest.fixture
+def headers(tmp_path, monkeypatch):
+    builtin = tmp_path / "VaultArt.h"
+    user = tmp_path / "VaultArtUser.h"
+    art2bitmap.write_slot(builtin, "figure", bytes(8 * 96))
+    monkeypatch.setattr(art2bitmap, "HEADER", builtin)
+    monkeypatch.setattr(art2bitmap, "USER_HEADER", user)
+    png = tmp_path / "in.png"
+    Image.new("RGB", (64, 96), "black").save(png)
+    return builtin, user, str(png)
+
+
+def test_default_write_goes_to_user_header(headers):
+    builtin, user, png = headers
+    before = builtin.read_bytes()
+    art2bitmap.main(["figure", png])
+    assert builtin.read_bytes() == before
+    text = user.read_text()
+    assert "// BEGIN figure\n" in text and "// END figure\n" in text
+    assert "#define VAULT_USER_FIGURE 1\n" in text
+    assert "vault_user_figure[] PROGMEM" in text
+    assert "VAULT_USER_SPLASH" not in text
+
+
+def test_builtin_flag_writes_builtin_header(headers):
+    builtin, user, png = headers
+    before = builtin.read_bytes()
+    art2bitmap.main(["figure", png, "--builtin"])
+    assert builtin.read_bytes() != before
+    assert not user.exists()
+
+
+def test_two_slots_keep_both_blocks_and_defines(headers):
+    _, user, png = headers
+    art2bitmap.main(["figure", png])
+    art2bitmap.main(["splash", png])
+    text = user.read_text()
+    for slot in ("figure", "splash"):
+        assert f"// BEGIN {slot}\n" in text
+        assert f"#define VAULT_USER_{slot.upper()} 1\n" in text
+        assert f"vault_user_{slot}[] PROGMEM" in text
+
+
+def test_reset_keeps_the_other_slot(headers):
+    _, user, png = headers
+    art2bitmap.main(["figure", png])
+    art2bitmap.main(["splash", png])
+    art2bitmap.main(["--reset", "figure"])
+    text = user.read_text()
+    assert "figure" not in text.lower()
+    assert "#define VAULT_USER_SPLASH 1\n" in text
+
+
+def test_reset_of_only_slot_deletes_user_header(headers):
+    _, user, png = headers
+    art2bitmap.main(["figure", png])
+    art2bitmap.main(["--reset", "figure"])
+    assert not user.exists()
+
+
+def test_inverted_transparency_stays_unset():
+    img = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
+    assert set(art2bitmap.convert(img, "figure", invert=True)) == {0}
