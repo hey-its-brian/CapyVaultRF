@@ -17,6 +17,8 @@ Vault is the only theme. The Theme and Accent settings were removed, so the Sett
 
 Submenus show a small category label under the status bar.
 
+On the ESP32-WROOM-32U, CYD and V1 builds, saved settings are not read back at boot (unchanged from the base firmware), so brightness and switches return to defaults after a restart.
+
 ## Replacing the art
 
 There are two slots, both 1-bit: `figure` (64x96, home screen) and `splash` (150x150, boot). Put personal images in `art/user/`, run the converter (needs Pillow) and rebuild:
@@ -206,7 +208,7 @@ ESP32-DIV is an open-source, multi-band wireless toolkit built on the **ESP32-S3
 | SD File Manager | Browses and manages files on the SD card |
 | Update Firmware | Flashes new firmware from SD |
 | Touch Calibrate | Four-corner XPT2046 touchscreen calibration |
-| Settings | Brightness, dark/light theme, NeoPixel, background auto-scan |
+| Settings | Brightness, NeoPixel, background auto-scan |
 
 </details>
 

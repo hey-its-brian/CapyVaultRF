@@ -53,7 +53,7 @@ static const char* DEV_NAME  = "ESP32S3 Ducky";
 #define COL_FG     TFT_WHITE
 #define COL_ACCENT FEATURE_TEXT
 #define COL_WARN   UI_WARN
-#define COL_ROWSEL L_Dark
+#define COL_ROWSEL V_DIM
 
 static const int HEADER_H    = 20;
 

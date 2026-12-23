@@ -81,8 +81,8 @@ static int wifiListBottomY() {
 
 namespace PacketMonitor {
 
-/** Toolbar / meter strip fills (0x4208); file-level DARK_GRAY is remapped to UI_FG for text. */
-static constexpr uint16_t kPtmToolbarBg = 0x4208;
+/** Toolbar / meter strip fills; file-level DARK_GRAY is remapped to UI_FG for text. */
+static constexpr uint16_t kPtmToolbarBg = V_DIM;
 
 static bool s_ptmHwReady = false;
 
@@ -771,28 +771,12 @@ void ptmSetup() {
 
   sampling_period_us = round(1000000 * (1.0 / samplingFrequency));
 
-  for (int i = 0; i < 32; i++) {
-    palette_red[i] = i / 2;
-    palette_green[i] = 0;
-    palette_blue[i] = i;
+  // Waterfall ramp: black to V_BRIGHT.
+  for (int i = 0; i < ESP32DIV_FFT_PALETTE_SIZE; i++) {
+    palette_red[i] = ((V_BRIGHT >> 11) & 0x1F) * i / (ESP32DIV_FFT_PALETTE_SIZE - 1);
+    palette_green[i] = ((V_BRIGHT >> 5) & 0x3F) * i / (ESP32DIV_FFT_PALETTE_SIZE - 1);
+    palette_blue[i] = (V_BRIGHT & 0x1F) * i / (ESP32DIV_FFT_PALETTE_SIZE - 1);
   }
-  for (int i = 32; i < 64; i++) {
-    palette_red[i] = i / 2;
-    palette_green[i] = 0;
-    palette_blue[i] = 63 - i;
-  }
-#if ESP32DIV_FFT_PALETTE_SIZE > 64
-  for (int i = 64; i < 96; i++) {
-    palette_red[i] = 31;
-    palette_green[i] = (i - 64) * 2;
-    palette_blue[i] = 0;
-  }
-  for (int i = 96; i < 128; i++) {
-    palette_red[i] = 31;
-    palette_green[i] = 63;
-    palette_blue[i] = i - 96;
-  }
-#endif
 
   preferences.begin("packetmonitor32", false);
   ch = preferences.getUInt("channel", 1);

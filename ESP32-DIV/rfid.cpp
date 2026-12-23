@@ -368,9 +368,9 @@ static void rfidDrawInfoOverlay(const char* featureTitle, const char* body, int 
   const int panelY = y;
   const int panelH = bottom - panelY - 4;
   if (panelH > 8) {
-    tft.drawRoundRect(kRfidInfoBoxX, panelY, kRfidInfoBoxW, panelH, 3, UI_LINE);
+    tft.drawRoundRect(kRfidInfoBoxX, panelY, kRfidInfoBoxW, panelH, 3, V_DIM);
     if (panelH > 4) {
-      tft.fillRect(kRfidInfoInnerX, panelY + 2, kRfidInfoInnerW, panelH - 4, DARK_GRAY);
+      tft.fillRect(kRfidInfoInnerX, panelY + 2, kRfidInfoInnerW, panelH - 4, UI_FG);
     }
   }
 
@@ -380,11 +380,11 @@ static void rfidDrawInfoOverlay(const char* featureTitle, const char* body, int 
   const int maxLinesInPanel = (textBottom - textY) / kRfidInfoLinePx;
   const int linesToDraw = (linesPerPage < maxLinesInPanel) ? linesPerPage : maxLinesInPanel;
 
-  rfidPrintWrappedPageBg(textX, textY, kRfidInfoTextW, body, kRfidInfoLinePx, UI_TEXT, DARK_GRAY,
+  rfidPrintWrappedPageBg(textX, textY, kRfidInfoTextW, body, kRfidInfoLinePx, UI_TEXT, UI_FG,
                          page * linesPerPage, linesToDraw);
 
   if (pageCount > 1 && panelH > 20) {
-    tft.setTextColor(UI_DIM_TEXT, DARK_GRAY);
+    tft.setTextColor(UI_DIM_TEXT, UI_FG);
     if (page > 0) {
       tft.setCursor(kRfidInfoInnerX + 4, panelY + panelH - 12);
       tft.print("< Prev");

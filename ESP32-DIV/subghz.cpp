@@ -1364,28 +1364,12 @@ void ReplayAttackSetup() {
 
   sampling_period = round(1000000*(1.0/FrequencySUB));
 
-  for (int i = 0; i < 32; i++) {
-    red[i] = i / 2;
-    green[i] = 0;
-    blue[i] = i;
+  // Waterfall ramp: black to V_BRIGHT.
+  for (int i = 0; i < ESP32DIV_FFT_PALETTE_SIZE; i++) {
+    red[i] = ((V_BRIGHT >> 11) & 0x1F) * i / (ESP32DIV_FFT_PALETTE_SIZE - 1);
+    green[i] = ((V_BRIGHT >> 5) & 0x3F) * i / (ESP32DIV_FFT_PALETTE_SIZE - 1);
+    blue[i] = (V_BRIGHT & 0x1F) * i / (ESP32DIV_FFT_PALETTE_SIZE - 1);
   }
-  for (int i = 32; i < 64; i++) {
-    red[i] = i / 2;
-    green[i] = 0;
-    blue[i] = 63 - i;
-  }
-#if ESP32DIV_FFT_PALETTE_SIZE > 64
-  for (int i = 64; i < 96; i++) {
-    red[i] = 31;
-    green[i] = (i - 64) * 2;
-    blue[i] = 0;
-  }
-  for (int i = 96; i < 128; i++) {
-    red[i] = 31;
-    green[i] = 63;
-    blue[i] = i - 96;
-  }
-#endif
 
   replayInvalidateDisplay();
   updateDisplay();
@@ -3185,7 +3169,7 @@ static void drawProgressBody(bool force) {
     tft.print(buf);
 
     const int barY2 = countY + kLineH + 2;
-    tft.fillRect(barX, barY2, barW, barH, DARK_GRAY);
+    tft.fillRect(barX, barY2, barW, barH, V_DIM);
     const int fill = (s_progressTotal > 0)
                          ? (int)((s_progressDone * (uint32_t)barW) / s_progressTotal)
                          : 0;
@@ -3973,11 +3957,11 @@ static void jdDrawPlotGridLines() {
 
   for (int g = 1; g < 4; g++) {
     const int gy = plotTop + (plotH * g) / 4;
-    tft.drawFastHLine(plotX + 1, gy, plotW - 2, DARK_GRAY);
+    tft.drawFastHLine(plotX + 1, gy, plotW - 2, V_DIM);
   }
   for (int g = 1; g < 4; g++) {
     const int gx = plotX + (plotW * g) / 4;
-    tft.drawFastVLine(gx, plotTop + 1, plotH - 2, DARK_GRAY);
+    tft.drawFastVLine(gx, plotTop + 1, plotH - 2, V_DIM);
   }
 }
 

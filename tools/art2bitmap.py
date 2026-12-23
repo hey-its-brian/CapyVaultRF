@@ -30,6 +30,8 @@ SLOTS = {
 SKETCH = Path(__file__).resolve().parent.parent / "ESP32-DIV"
 HEADER = SKETCH / "VaultArt.h"
 USER_HEADER = SKETCH / "VaultArtUser.h"
+# Personal source images. --builtin must not copy them into the tracked header.
+ART_USER = SKETCH.parent / "art" / "user"
 
 
 def convert(img, slot, threshold=128, dither=False, invert=False, thicken=0):
@@ -205,6 +207,12 @@ def main(argv=None):
         return
     if not args.slot or not args.png:
         parser.error("slot and png are required")
+    # samefile, not string comparison: macOS paths are case-insensitive.
+    if args.builtin and ART_USER.exists() and any(
+            parent.samefile(ART_USER) for parent in args.png.resolve().parents):
+        parser.error(f"--builtin refuses images under art/user/ ({args.png}): "
+                     "personal art belongs in the untracked VaultArtUser.h, "
+                     "so drop --builtin")
 
     with Image.open(args.png) as img:
         data = convert(img, args.slot, args.threshold, args.dither,

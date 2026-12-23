@@ -1296,9 +1296,9 @@ void displayLogo(uint16_t color, int displayTime) {
   if (vault) {
     // Cosmetic boot log. Only two rows fit under the version line, so it scrolls.
     static const char* const kBootLines[] = {
-      "INIT DISPLAY... OK",
-      "INIT RADIO BUS... OK",
-      "MOUNT STORAGE... OK",
+      "INIT DISPLAY...",
+      "INIT RADIO BUS...",
+      "MOUNT STORAGE...",
       "LOADING VAULT EDITION",
     };
     constexpr int kLogX = 57;  // centres the longest line (126 px)
@@ -1714,7 +1714,7 @@ static Rect rBrightKnob(uint8_t v) {
   int y = tr.y + tr.h/2 - d/2;
   return makeRect(x, y, d, d);
 }
-static void drawBrightnessWidget(uint8_t v, bool ) {
+static void drawBrightnessWidget(uint8_t v) {
   tft.startWrite();
   wipeBrightnessWidgetArea();
 
@@ -1743,7 +1743,7 @@ static void drawBrightnessWidget(uint8_t v, bool ) {
 }
 static void drawBrightness(uint8_t v, bool selected) {
   drawCardStatic(0, selected);
-  drawBrightnessWidget(v, selected);
+  drawBrightnessWidget(v);
 }
 
 static Rect rSwitchTrack(int row){
@@ -1868,14 +1868,14 @@ static void redrawIfChanged() {
   auto& s = settings();
 
   if (sel != last_sel) {
-    drawCardStatic(0, sel==0);  drawBrightnessWidget(s.brightness, sel==0);
+    drawCardStatic(0, sel==0);  drawBrightnessWidget(s.brightness);
     drawCardStatic(1, sel==1);  drawSwitchWidgetRow(s.neopixelEnabled, sel==1, 1);
     bool autoScan = (s.autoWifiScan || s.autoBleScan);
     drawCardStatic(2, sel==2);  drawSwitchWidgetRow(autoScan, sel==2, 2);
     last_sel = sel;
   } else {
     if (s.brightness != last_brightness) {
-      drawBrightnessWidget(s.brightness, sel==0);
+      drawBrightnessWidget(s.brightness);
       last_brightness = s.brightness;
     }
     if (s.neopixelEnabled != last_neopixel) {

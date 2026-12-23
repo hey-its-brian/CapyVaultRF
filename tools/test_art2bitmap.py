@@ -99,3 +99,24 @@ def test_reset_of_only_slot_deletes_user_header(headers):
 def test_inverted_transparency_stays_unset():
     img = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
     assert set(art2bitmap.convert(img, "figure", invert=True)) == {0}
+
+
+def test_builtin_refuses_input_under_art_user(headers, monkeypatch, tmp_path, capsys):
+    builtin, user, _ = headers
+    private = tmp_path / "art" / "user"
+    (private / "sub").mkdir(parents=True)
+    png = private / "sub" / "mine.png"
+    Image.new("RGB", (64, 96), "black").save(png)
+    monkeypatch.setattr(art2bitmap, "ART_USER", private)
+    before = builtin.read_bytes()
+
+    with pytest.raises(SystemExit):
+        art2bitmap.main(["figure", str(png), "--builtin"])
+
+    assert "art/user" in capsys.readouterr().err
+    assert builtin.read_bytes() == before
+    assert not user.exists()
+
+    # The same file is still fine for the untracked user header.
+    art2bitmap.main(["figure", str(png)])
+    assert user.exists()

@@ -4522,14 +4522,14 @@ static int scannerHorizGridY(int lineIndex) {
 static void scannerDrawHorizGridLines() {
   for (int g = 1; g < kScannerGridDivisions; g++) {
     const int gy = scannerHorizGridY(g);
-    tft.drawFastHLine(s_plot.axisX + 1, gy, s_plot.plotWidth - 2, 0x2945);
+    tft.drawFastHLine(s_plot.axisX + 1, gy, s_plot.plotWidth - 2, V_FAINT);
   }
 }
 
 static void scannerDrawVertGridLines() {
   for (int v = 1; v < kScannerGridDivisions; v++) {
     const int vx = s_plot.axisX + ((s_plot.plotWidth * v) + (kScannerGridDivisions / 2)) / kScannerGridDivisions;
-    tft.drawFastVLine(vx, s_plot.plotTop + 1, s_plot.plotHeight - 2, 0x2945);
+    tft.drawFastVLine(vx, s_plot.plotTop + 1, s_plot.plotHeight - 2, V_FAINT);
   }
 }
 
@@ -4561,13 +4561,13 @@ static void scannerRestoreColumnDecor(int x) {
   for (int g = 1; g < kScannerGridDivisions; g++) {
     const int gy = scannerHorizGridY(g);
     if (gy > s_plot.plotTop && gy < s_plot.plotBottom) {
-      tft.drawPixel(x, gy, 0x2945);
+      tft.drawPixel(x, gy, V_FAINT);
     }
   }
   for (int v = 1; v < kScannerGridDivisions; v++) {
     const int vx = s_plot.axisX + ((s_plot.plotWidth * v) + (kScannerGridDivisions / 2)) / kScannerGridDivisions;
     if (vx == x) {
-      tft.drawFastVLine(vx, s_plot.plotTop + 1, s_plot.plotHeight - 2, 0x2945);
+      tft.drawFastVLine(vx, s_plot.plotTop + 1, s_plot.plotHeight - 2, V_FAINT);
       break;
     }
   }
@@ -4595,7 +4595,7 @@ static void scannerDrawGraphChrome() {
   const int screenW = tft.width();
   const int graphBottom = bleContentBottom() - 2;
   tft.fillRect(0, kScannerLogBottom, screenW, graphBottom - kScannerLogBottom + 2, TFT_BLACK);
-  tft.fillRect(s_plot.axisX, s_plot.plotTop, s_plot.plotWidth, s_plot.plotHeight, 0x0842);
+  tft.fillRect(s_plot.axisX, s_plot.plotTop, s_plot.plotWidth, s_plot.plotHeight, V_BG);
 
   scannerDrawHorizGridLines();
   scannerDrawVertGridLines();
@@ -4774,7 +4774,7 @@ static void scannerClearPeakMarker() {
   if (!s_plot.valid || s_peakMarkerX < 0) {
     return;
   }
-  tft.drawPixel(s_peakMarkerX, s_plot.plotTop + 1, 0x0842);
+  tft.drawPixel(s_peakMarkerX, s_plot.plotTop + 1, V_BG);
   s_peakMarkerX = -1;
 }
 
@@ -4808,7 +4808,7 @@ static void scannerUpdateBarColumn(int ch, int newPx, int oldPx) {
     return;
   }
   const int x = scannerBarX(ch);
-  const uint16_t bg = 0x0842;
+  const uint16_t bg = V_BG;
 
   if (newPx < oldPx) {
     tft.fillRect(x, s_plot.plotBottom - oldPx, 1, oldPx - newPx, bg);
@@ -9011,7 +9011,7 @@ private:
     tft.setCursor(5, Y_OFFSET + 6);
     String status = isBLEScanActive ? "BLE Scanning" : "BT Scanning";
     tft.print(status + " | Dev: " + String(deviceCount) + " Sus: " + String(suspiciousCount));
-    uint16_t dotColor = isBLEScanActive ? BLUE : GREEN;
+    uint16_t dotColor = isBLEScanActive ? V_MID : GREEN;
     tft.fillCircle(tft.width() - 10, 46, STATUS_DOT_SIZE / 2, dotColor);
     tft.drawFastHLine(0, 56, 240, UI_LINE);
   }

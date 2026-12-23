@@ -8,29 +8,6 @@
 static AppSettings g_settings;
 AppSettings& settings() { return g_settings; }
 
-static const AccentOption kAccentPresets[] = {
-  {"Orange", 0xFBE4},
-  {"Green",  0xB721},
-  {"Red",    0xF800},
-  {"Cyan",   0x07FF},
-  {"Purple", 0xF81F},
-  {"Yellow", 0xFFE0},
-  {"White",  0xFFFF},
-};
-
-uint8_t accentPresetClamp(uint8_t preset) {
-  if (preset >= ACCENT_PRESET_COUNT) return 0;
-  return preset;
-}
-
-uint16_t accentColor565(uint8_t preset) {
-  return kAccentPresets[accentPresetClamp(preset)].color565;
-}
-
-const char* accentPresetName(uint8_t preset) {
-  return kAccentPresets[accentPresetClamp(preset)].name;
-}
-
 const char* settingsBoardProfileId() {
   return TOUCH_PROFILE_ID;
 }
