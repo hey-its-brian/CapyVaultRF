@@ -1,6 +1,6 @@
 # Vault Edition
 
-A UI-only reskin of ESP32-DIV: the menus are drawn as a green phosphor terminal with a tab strip, a figure with condition bars and a three-segment footer. Features, menu order and button handling are unchanged. On the home screen, the PWR, SD, WIFI and BLE bars show live state (WIFI and BLE follow the last scan count); the 2.4G and SUBG bars are fixed at full.
+A UI-only reskin of ESP32-DIV: the menus are drawn as a green phosphor terminal with a tab strip, a figure with condition bars and a three-segment footer. Features, menu order and button handling are unchanged. On the home screen, the WIFI, BLE, PWR and SD bars are live and refresh about once a second (WIFI and BLE follow the last scan count); the 2.4G and SUBG bars are fixed at full. Boards with no battery divider (both Capy boards) show a full PWR bar and `PWR EXT`, and boards with no card-detect switch show `SD OK` or `SD --` according to whether the card is currently mounted.
 
 This repository is local only and has no remote. The upstream README follows this section.
 

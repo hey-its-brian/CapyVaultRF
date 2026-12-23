@@ -95,18 +95,53 @@ void drawFooterBox(int x) {
   tft.drawRect(x, FOOT_Y, FOOT_W, FOOT_H, V_DIM);
 }
 
+// Boards without a battery divider run on external power: no percentage.
+constexpr bool HAS_BATTERY_ADC = (BATTERY_ADC_PIN >= 0);
+
 void drawFooterPower(uint8_t pct) {
   char text[12];
-  snprintf(text, sizeof(text), "PWR %u%%", static_cast<unsigned>(pct));
+  if (HAS_BATTERY_ADC) {
+    snprintf(text, sizeof(text), "PWR %u%%", static_cast<unsigned>(pct));
+  } else {
+    snprintf(text, sizeof(text), "PWR EXT");
+  }
   drawFooterBox(FOOT_PWR_X);
   centredText(text, FOOT_PWR_X, FOOT_W, FOOT_Y + 8, V_BRIGHT);
   vaultBar(FOOT_PWR_X + 8, FOOT_Y + 23, 60, BAR_H, pct);
 }
 
+// With a card-detect switch the state is "card present"; without one it is
+// "filesystem mounted", which cannot tell a missing card from an idle slot.
+bool sdReady() {
+#ifdef SD_CD
+  return sdCardPresent;
+#else
+  return sdFsMounted();
+#endif
+}
+
+#ifdef SD_CD
+constexpr bool     SD_HAS_DETECT = true;
+constexpr uint16_t SD_OFF_INK    = V_WARN;
+constexpr const char* SD_OFF_TEXT = "NO SD";
+#else
+constexpr bool     SD_HAS_DETECT = false;
+constexpr uint16_t SD_OFF_INK    = V_MID;
+constexpr const char* SD_OFF_TEXT = "SD --";
+#endif
+
 void drawFooterSd(bool present) {
   drawFooterBox(FOOT_SD_X);
-  centredText(present ? "SD OK" : "NO SD", FOOT_SD_X, FOOT_W, FOOT_Y + 16,
-              present ? V_BRIGHT : V_WARN);
+  centredText(present ? "SD OK" : SD_OFF_TEXT, FOOT_SD_X, FOOT_W, FOOT_Y + 16,
+              present ? V_BRIGHT : SD_OFF_INK);
+}
+
+// Same rule as the status bar: ignore ADC noise under 3 percent above 25.
+bool batteryMeaningfulChange(int newPct, int oldPct) {
+  if (oldPct < 0) return true;
+  if (newPct <= 25 || oldPct <= 25) return newPct != oldPct;
+  const int d = newPct - oldPct;
+  return d >= 3 || d <= -3;
 }
 
 // Repaints only the values that changed since they were last painted.
@@ -120,10 +155,13 @@ void drawConditionValues(bool full) {
     lastPwr = lastSd = lastWifi = lastBle = -1;
   }
 
-  // Same formula as drawStatusBar().
-  int pwr = ::map(currentBatteryVoltage * 100, 300, 420, 0, 100);
-  pwr = constrain(pwr, 0, 100);
-  const int sd   = sdCardPresent ? 1 : 0;
+  // Same formula as drawStatusBar(). A full static bar on external power.
+  int pwr = 100;
+  if (HAS_BATTERY_ADC) {
+    pwr = ::map(currentBatteryVoltage * 100, 300, 420, 0, 100);
+    pwr = constrain(pwr, 0, 100);
+  }
+  const int sd   = sdReady() ? 1 : 0;
   const int wifi = constrain(WifiScan::getLastCount() * 5, 0, 100);
   const int ble  = constrain(BleScan::getLastCount() * 5, 0, 100);
 
@@ -136,11 +174,11 @@ void drawConditionValues(bool full) {
     lastBle = ble;
   }
   if (sd != lastSd) {
-    drawCondition("SD", BAR_LEFT, 164, sd ? 100 : 0, !sd);
+    drawCondition("SD", BAR_LEFT, 164, sd ? 100 : 0, SD_HAS_DETECT && !sd);
     drawFooterSd(sd);
     lastSd = sd;
   }
-  if (pwr != lastPwr) {
+  if (batteryMeaningfulChange(pwr, lastPwr)) {
     drawCondition("PWR", BAR_MID, 212, pwr);
     drawFooterPower(pwr);
     lastPwr = pwr;

@@ -884,6 +884,8 @@ static SPIClass s_sdSpi(FSPI);
 /** Tracks whether SD.begin() currently owns a live mount on the shared SPI bus. */
 static bool s_sdFsMounted = false;
 
+bool sdFsMounted() { return s_sdFsMounted; }
+
 /** GPIO CS that last mounted SD (-1 = unknown). Tried first to avoid long SD.begin on wrong CS. */
 static int8_t s_sdLastGoodCs = -1;
 

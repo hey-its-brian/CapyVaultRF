@@ -28,6 +28,8 @@ void pauseBackgroundRadioTasks();
 float readBatteryVoltage();
 float readInternalTemperature();
 bool isSDCardAvailable();
+/** Whether SD is mounted right now. Read-only: never touches the bus. */
+bool sdFsMounted();
 /** After SPI is used for another device (nRF24 / CC1101 / PN532), restore pins,
  *  deselect other chip-selects, and remount SD. No GPIO pin remapping. */
 void restoreSdAfterSharedSpi();
