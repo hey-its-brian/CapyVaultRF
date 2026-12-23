@@ -1,9 +1,6 @@
 # Contributing to VaultRF
 
-Thanks for taking a look. VaultRF is a personal fork of [ESP32-DIV](https://github.com/cifertech/ESP32-DIV), so the first question is where your change belongs.
-
-- **The interface, the art, the names, the build setup, or the VaultRF v1, Capy and CYD targets:** that is this repository.
-- **How a radio tool behaves, or a new radio tool:** that is CiferTech's work. Please take it [upstream](https://github.com/cifertech/ESP32-DIV) so everyone gets it.
+Thanks for taking a look. Bug reports, fixes and ideas are all welcome: the interface, the radio tools, the art, the build setup, and any of the board targets (VaultRF v1, Capy and CYD).
 
 ## Reporting a bug
 
