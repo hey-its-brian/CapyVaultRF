@@ -10,6 +10,7 @@
 #include "ducky.h"
 #include "icon.h"
 #include "VaultGearArt.h"
+#include "Clock.h"
 #include "ir.h"
 #include "gps.h"
 #include "rfid.h"
@@ -52,84 +53,49 @@ const unsigned char *bitmap_icons[NUM_MENU_ITEMS] = {
     bitmap_icon_stat,
     bitmap_icon_question};
 
+// current_menu_index is the category whose menu is open. The numbers are the
+// positions in menu_items, which the feature code tests directly.
+constexpr int MENU_WIFI      = 0;
+constexpr int MENU_NRF       = 1;
+constexpr int MENU_OTHER     = 2;
+constexpr int MENU_SETTINGS  = 3;
+constexpr int MENU_BLUETOOTH = 4;
+constexpr int MENU_SUBGHZ    = 5;
+constexpr int MENU_TOOLS     = 6;
+constexpr int MENU_ABOUT     = 7;
+
 int current_menu_index = 0;
 bool is_main_menu = false;
 
-const int NUM_SUBMENU_ITEMS = 12;
-const char *submenu_items[NUM_SUBMENU_ITEMS] = {
-    "Packet Monitor",
-    "Beacon Spammer",
-    "WiFi Deauther",
-    "Probe Request Flood",
-    "Deauth Detector",
-    "WiFi Scanner",
-    "Captive Portal",
-    "Hidden SSID Revealer",
-    "WPS Scanner",
-    "ARP Scanner",
-    "Karma Attack",
-    "Back to Main Menu"};
+// Home screen tabs. Radios opens one screen for the four radio categories.
+enum HomeTab {
+    HOME_RADIOS = 0,
+    HOME_MORE,
+    HOME_TOOLS,
+    HOME_CLOCK,
+    HOME_SETTINGS,
+    HOME_ABOUT
+};
+const char* const home_tab_labels[VAULT_HOME_TABS] = {
+    "RADIOS", "MORE", "TOOLS", "CLOCK", "SETTINGS", "ABOUT"};
+int home_tab_index = HOME_RADIOS;
 
-// WiFi submenu is split across two pages (features after Hidden SSID on page 2).
-// Bottom row: icon | Main Menu                 Next/Prev Page | icon
+static inline bool isRadioCategory(int category) {
+    return category == MENU_WIFI || category == MENU_BLUETOOTH ||
+           category == MENU_NRF || category == MENU_SUBGHZ;
+}
+static void radiosDrawAll();
+static bool radios_launching = false;
+
+// The Wi-Fi and Bluetooth launchers still number their features in two pages,
+// from the menus they came from: the page, then the position on it.
 static constexpr int WIFI_PAGE0_FEATURES = 8;
 static constexpr int WIFI_PAGE1_FEATURES = 3;
 static int wifi_submenu_page = 0;
 
-const char *wifi_page0_items[WIFI_PAGE0_FEATURES] = {
-    "Packet Monitor",
-    "Beacon Spammer",
-    "WiFi Deauther",
-    "Probe Request Flood",
-    "Deauth Detector",
-    "WiFi Scanner",
-    "Captive Portal",
-    "Hidden SSID Revealer"};
-
-const char *wifi_page1_items[WIFI_PAGE1_FEATURES] = {
-    "WPS Scanner",
-    "ARP Scanner",
-    "Karma Attack"};
-
-// Bluetooth submenu uses the same paged footer layout as WiFi.
 static constexpr int BT_PAGE0_FEATURES = 8;
 static constexpr int BT_PAGE1_FEATURES = 1;
 static int bluetooth_submenu_page = 0;
-
-const char *bluetooth_page0_items[BT_PAGE0_FEATURES] = {
-    "BLE Jammer",
-    "BLE Spoofer",
-    "Sour Apple",
-    "AirTag Spoofer",
-    "AirTag Sniffer",
-    "Sniffer",
-    "BLE Scanner",
-    "BLE Rubber Ducky"};
-
-const char *bluetooth_page1_items[BT_PAGE1_FEATURES] = {
-    "Skimmer Detect"};
-
-static FeatureUI::Button s_pagedFooterBtns[2];
-static int s_pagedFooterFocus = -1;  // 0=back, 1=page btn, -1=none
-
-const int nrf_NUM_SUBMENU_ITEMS = 7;
-const char *nrf_submenu_items[nrf_NUM_SUBMENU_ITEMS] = {
-    "Scanner",
-    "Proto Kill",
-    "ESB Sniffer",
-    "ESB Replay",
-    "MouseJack Scan",
-    "MouseJack Inject",
-    "Back to Main Menu"};
-
-const int subghz_NUM_SUBMENU_ITEMS = 6;
-const char *subghz_submenu_items[subghz_NUM_SUBMENU_ITEMS] = {
-    "Replay Attack",
-    "SubGHz Jammer",
-    "De Bruijn / Brute",
-    "Jamming Detector",
-    "Saved Profile",
-    "Back to Main Menu"};
 
 // The SD firmware updater is hidden until there is a VaultRF image and update
 // path for it (see TODO.md). Set VAULT_FW_UPDATE_MENU to 1 to bring it back.
@@ -204,72 +170,6 @@ bool other_menu_grid_initialized = false;
 const char **active_submenu_items = nullptr;
 int active_submenu_size = 0;
 
-const unsigned char *wifi_submenu_icons[NUM_SUBMENU_ITEMS] = {
-    bitmap_icon_wifi,
-    bitmap_icon_antenna,
-    bitmap_icon_wifi_jammer,
-    vault_art_gear16,
-    bitmap_icon_eye2,
-    bitmap_icon_jammer,
-    bitmap_icon_bash,
-    bitmap_icon_eye_blind,
-    bitmap_icon_key,
-    bitmap_icon_list,
-    bitmap_icon_devil,
-    bitmap_icon_go_back
-};
-
-const unsigned char *wifi_page0_icons[WIFI_PAGE0_FEATURES] = {
-    bitmap_icon_wifi,
-    bitmap_icon_antenna,
-    bitmap_icon_wifi_jammer,
-    vault_art_gear16,
-    bitmap_icon_eye2,
-    bitmap_icon_jammer,
-    bitmap_icon_bash,
-    bitmap_icon_eye_blind
-};
-
-const unsigned char *wifi_page1_icons[WIFI_PAGE1_FEATURES] = {
-    bitmap_icon_key,
-    bitmap_icon_list,
-    bitmap_icon_devil
-};
-
-const unsigned char *bluetooth_page0_icons[BT_PAGE0_FEATURES] = {
-    bitmap_icon_ble_jammer,
-    bitmap_icon_spoofer,
-    bitmap_icon_apple,
-    bitmap_icon_tags,
-    bitmap_icon_magnifying_glass,
-    bitmap_icon_analyzer,
-    bitmap_icon_graph,
-    bitmap_icon_rubber_ducky
-};
-
-const unsigned char *bluetooth_page1_icons[BT_PAGE1_FEATURES] = {
-    bitmap_icon_Wireless_4
-};
-
-const unsigned char *nrf_submenu_icons[nrf_NUM_SUBMENU_ITEMS] = {
-    bitmap_icon_scanner,
-    vault_art_gear16,
-    bitmap_icon_analyzer,
-    bitmap_icon_follow,
-    bitmap_icon_magnifying_glass,
-    bitmap_icon_key,
-    bitmap_icon_go_back
-};
-
-const unsigned char *subghz_submenu_icons[subghz_NUM_SUBMENU_ITEMS] = {
-    bitmap_icon_antenna,
-    bitmap_icon_no_signal,
-    bitmap_icon_graph_self_loop,
-    bitmap_icon_Voice_Id,
-    bitmap_icon_list,
-    bitmap_icon_go_back
-};
-
 const unsigned char *tools_submenu_icons[tools_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_bash,
 #if VAULT_FW_UPDATE_MENU
@@ -322,152 +222,8 @@ const unsigned char *setting_submenu_icons[setting_NUM_SUBMENU_ITEMS] = {
 
 const unsigned char **active_submenu_icons = nullptr;
 
-static int wifiFeatureCount() {
-    return (wifi_submenu_page == 0) ? WIFI_PAGE0_FEATURES : WIFI_PAGE1_FEATURES;
-}
-
-static int bluetoothFeatureCount() {
-    return (bluetooth_submenu_page == 0) ? BT_PAGE0_FEATURES : BT_PAGE1_FEATURES;
-}
-
-static int pagedFeatureCount() {
-    if (current_menu_index == 4) {
-        return bluetoothFeatureCount();
-    }
-    return wifiFeatureCount();
-}
-
-static int* pagedSubmenuPage() {
-    return (current_menu_index == 4) ? &bluetooth_submenu_page : &wifi_submenu_page;
-}
-
-// Bottom row: [icon | Main Menu] ........ [Next/Prev Page | icon]
-static int pagedBackBtnIndex() {
-    return pagedFeatureCount();
-}
-
-static int pagedPageBtnIndex() {
-    return pagedFeatureCount() + 1;
-}
-
-static int pagedNavRowY() {
-    return tft.height() - 30;
-}
-
-static const char* pagedPageBtnLabel() {
-    return (*pagedSubmenuPage() == 0) ? "Next Page" : "Prev Page";
-}
-
-static const unsigned char* pagedPageBtnIcon() {
-    return (*pagedSubmenuPage() == 0) ? bitmap_icon_navigate_right : bitmap_icon_navigate_left;
-}
-
-static void layoutPagedFooterButtons() {
-    const int y = pagedNavRowY();
-    const int mid = tft.width() / 2;
-    s_pagedFooterBtns[0] = {
-        0, (int16_t)y, (int16_t)mid, 28,
-        "Main Menu", FeatureUI::ButtonStyle::Secondary, false};
-    s_pagedFooterBtns[1] = {
-        (int16_t)mid, (int16_t)y, (int16_t)(tft.width() - mid), 28,
-        pagedPageBtnLabel(), FeatureUI::ButtonStyle::Secondary, false};
-}
-
-static void drawPagedFooterButtons() {
-    layoutPagedFooterButtons();
-    const int y = pagedNavRowY();
-    const int rowH = 28;
-    const int iconSize = 16;
-
-    if (vaultActive()) {
-        const FeatureUI::Button& back = s_pagedFooterBtns[0];
-        const FeatureUI::Button& page = s_pagedFooterBtns[1];
-        vaultDrawFooterButton(back.x, back.y, back.w, back.h, bitmap_icon_go_back,
-                              "Main Menu", false, s_pagedFooterFocus == 0);
-        vaultDrawFooterButton(page.x, page.y, page.w, page.h, pagedPageBtnIcon(),
-                              pagedPageBtnLabel(), true, s_pagedFooterFocus == 1);
-        return;
-    }
-
-    tft.fillRect(0, y, tft.width(), rowH, UI_BG);
-
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextFont(2);
-    tft.setTextSize(1);
-    // Font 2 is ~16px; center icon + text on the same midline within the row.
-    const int textH = 16;
-    const int iconY = y + (rowH - iconSize) / 2;
-    const int textY = y + (rowH - textH) / 2;
-
-    {
-        const uint16_t color = (s_pagedFooterFocus == 0) ? UI_ICON : UI_TEXT;
-        tft.setTextColor(color, UI_BG);
-        tft.drawBitmap(10, iconY, bitmap_icon_go_back, iconSize, iconSize, color);
-        tft.setCursor(30, textY);
-        tft.print("Main Menu");
-    }
-
-    {
-        const uint16_t color = (s_pagedFooterFocus == 1) ? UI_ICON : UI_TEXT;
-        const char* label = pagedPageBtnLabel();
-        const int gap = 4;
-        const int textW = tft.textWidth(label);
-        // Right-aligned group: [label][gap][icon] — same vertical midline.
-        const int iconX = tft.width() - 10 - iconSize;
-        const int textX = iconX - gap - textW;
-        tft.setTextColor(color, UI_BG);
-        tft.setCursor(textX, textY);
-        tft.print(label);
-        tft.drawBitmap(iconX, iconY, pagedPageBtnIcon(), iconSize, iconSize, color);
-    }
-}
-
-static void applyWifiSubmenuPage() {
-    if (wifi_submenu_page == 0) {
-        active_submenu_items = wifi_page0_items;
-        active_submenu_icons = wifi_page0_icons;
-    } else {
-        active_submenu_items = wifi_page1_items;
-        active_submenu_icons = wifi_page1_icons;
-    }
-    active_submenu_size = wifiFeatureCount() + 2;
-    if (current_submenu_index >= active_submenu_size) {
-        current_submenu_index = 0;
-    }
-    s_pagedFooterFocus = -1;
-    last_submenu_index = -1;
-    submenu_initialized = false;
-}
-
-static void applyBluetoothSubmenuPage() {
-    if (bluetooth_submenu_page == 0) {
-        active_submenu_items = bluetooth_page0_items;
-        active_submenu_icons = bluetooth_page0_icons;
-    } else {
-        active_submenu_items = bluetooth_page1_items;
-        active_submenu_icons = bluetooth_page1_icons;
-    }
-    active_submenu_size = bluetoothFeatureCount() + 2;
-    if (current_submenu_index >= active_submenu_size) {
-        current_submenu_index = 0;
-    }
-    s_pagedFooterFocus = -1;
-    last_submenu_index = -1;
-    submenu_initialized = false;
-}
-
 void updateActiveSubmenu() {
     switch (current_menu_index) {
-        case 0:
-            wifi_submenu_page = 0;
-            current_submenu_index = 0;
-            applyWifiSubmenuPage();
-            break;
-        case 1:
-            active_submenu_items = nrf_submenu_items;
-            active_submenu_size = nrf_NUM_SUBMENU_ITEMS;
-            active_submenu_icons = nrf_submenu_icons;
-            break;
         case 2:
             if (other_layer == OTHER_LAYER_HOME) {
                 active_submenu_items = other_submenu_items;
@@ -495,16 +251,6 @@ void updateActiveSubmenu() {
             active_submenu_items = nullptr;
             active_submenu_size = 0;
             active_submenu_icons = nullptr;
-            break;
-        case 4:
-            bluetooth_submenu_page = 0;
-            current_submenu_index = 0;
-            applyBluetoothSubmenuPage();
-            break;
-        case 5:
-            active_submenu_items = subghz_submenu_items;
-            active_submenu_size = subghz_NUM_SUBMENU_ITEMS;
-            active_submenu_icons = subghz_submenu_icons;
             break;
         case 6:
             active_submenu_items = tools_submenu_items;
@@ -910,7 +656,6 @@ const int Y_START = 30;
 const int Y_SPACING = 75;
 
 void displayOtherMenuGrid();
-void displayPagedSubmenu();
 
 // Last submenu item ("Back to Main Menu") is pinned to the bottom of the screen.
 static int submenuItemY(int index) {
@@ -923,13 +668,17 @@ static int submenuItemY(int index) {
 void displaySubmenu() {
     setTouchButtonInputEnabled(false);
 
-    if (current_menu_index == 2 && other_layer == OTHER_LAYER_HOME) {
-        displayOtherMenuGrid();
+    if (isRadioCategory(current_menu_index)) {
+        // A feature repaints its menu as it exits; the Radios screen does
+        // that itself once the launcher has returned.
+        if (!radios_launching) {
+            radiosDrawAll();
+        }
         return;
     }
 
-    if (current_menu_index == 0 || current_menu_index == 4) {
-        displayPagedSubmenu();
+    if (current_menu_index == 2 && other_layer == OTHER_LAYER_HOME) {
+        displayOtherMenuGrid();
         return;
     }
 
@@ -1002,81 +751,6 @@ void displaySubmenu() {
             tft.print(active_submenu_items[current_submenu_index]);
         }
 
-        last_submenu_index = current_submenu_index;
-    }
-
-    drawStatusBar(currentBatteryVoltage, true);
-    if (fullRedraw) {
-        vaultDrawHeader(menu_items[current_menu_index]);
-    }
-}
-
-void displayPagedSubmenu() {
-    menu_initialized = false;
-    last_menu_index = -1;
-
-    const int featureCount = pagedFeatureCount();
-    tft.setTextFont(2);
-    tft.setTextSize(1);
-
-    const bool fullRedraw = !submenu_initialized;
-    if (fullRedraw) {
-        tft.fillScreen(vaultActive() ? V_BG : UI_BG);
-        for (int i = 0; i < featureCount; i++) {
-            const int yPos = 30 + i * 30;
-            if (vaultActive()) {
-                vaultDrawListRow(yPos, active_submenu_icons[i], active_submenu_items[i], false);
-                continue;
-            }
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, yPos, active_submenu_icons[i], 16, 16, UI_TEXT);
-            tft.setCursor(30, yPos);
-            tft.print("| ");
-            tft.print(active_submenu_items[i]);
-        }
-        drawPagedFooterButtons();
-        submenu_initialized = true;
-        last_submenu_index = -1;
-        s_pagedFooterFocus = -1;
-    }
-
-    if (last_submenu_index != current_submenu_index) {
-        if (last_submenu_index >= 0 && last_submenu_index < featureCount) {
-            const int prev_yPos = 30 + last_submenu_index * 30;
-            if (vaultActive()) {
-                vaultDrawListRow(prev_yPos, active_submenu_icons[last_submenu_index],
-                                 active_submenu_items[last_submenu_index], false);
-            } else {
-                tft.setTextColor(UI_TEXT, UI_BG);
-                tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
-                tft.setCursor(30, prev_yPos);
-                tft.print("| ");
-                tft.print(active_submenu_items[last_submenu_index]);
-            }
-        }
-
-        if (current_submenu_index >= 0 && current_submenu_index < featureCount) {
-            const int new_yPos = 30 + current_submenu_index * 30;
-            if (vaultActive()) {
-                vaultDrawListRow(new_yPos, active_submenu_icons[current_submenu_index],
-                             active_submenu_items[current_submenu_index], true);
-            } else {
-                tft.setTextColor(UI_ICON, UI_BG);
-                tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
-                tft.setCursor(30, new_yPos);
-                tft.print("| ");
-                tft.print(active_submenu_items[current_submenu_index]);
-            }
-            s_pagedFooterFocus = -1;
-        } else if (current_submenu_index == pagedBackBtnIndex()) {
-            s_pagedFooterFocus = 0;
-        } else if (current_submenu_index == pagedPageBtnIndex()) {
-            s_pagedFooterFocus = 1;
-        } else {
-            s_pagedFooterFocus = -1;
-        }
-
-        drawPagedFooterButtons();
         last_submenu_index = current_submenu_index;
     }
 
@@ -1217,9 +891,9 @@ const uint16_t icon_colors[NUM_MENU_ITEMS] = {
     last_other_menu_index = -1;
 
     if (vaultActive()) {
-        vaultDrawHome(current_menu_index, last_menu_index, !menu_initialized);
+        vaultDrawHome(home_tab_index, last_menu_index, !menu_initialized);
         menu_initialized = true;
-        last_menu_index = current_menu_index;
+        last_menu_index = home_tab_index;
         drawStatusBar(currentBatteryVoltage, true);
         return;
     }
@@ -1303,105 +977,57 @@ const uint16_t icon_colors[NUM_MENU_ITEMS] = {
     drawStatusBar(currentBatteryVoltage, true);
 }
 
-void handleWiFiSubmenuButtons() {
-    if (isButtonPressed(BTN_UP)) {
-        current_submenu_index = (current_submenu_index - 1 + active_submenu_size) % active_submenu_size;
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
+// Each launcher runs the feature picked by current_submenu_index (and the
+// page, where the radio has two) and returns when that feature exits.
+static void launchWifiSelection() {
+    last_interaction_time = millis();
+    delay(70);
 
-    if (isButtonPressed(BTN_DOWN)) {
-        current_submenu_index = (current_submenu_index + 1) % active_submenu_size;
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
-
-    if (isButtonPressed(BTN_SELECT)) {
-        last_interaction_time = millis();
-        delay(70);
-
-        // Footer: Next / Prev
-        if (current_submenu_index == pagedPageBtnIndex()) {
-            wifi_submenu_page = (wifi_submenu_page == 0) ? 1 : 0;
+    if (wifi_submenu_page == 0 && current_submenu_index == 0) {
+        current_submenu_index = 0;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        PacketMonitor::ptmSetup();
+        while (current_submenu_index == 0 && !feature_exit_requested) {
             current_submenu_index = 0;
-            applyWifiSubmenuPage();
-            displaySubmenu();
-            delay(200);
-            return;
+            in_sub_menu = true;
+            PacketMonitor::ptmLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
         }
-
-        // Footer: Back to Main Menu
-        if (current_submenu_index == pagedBackBtnIndex()) {
-            in_sub_menu = false;
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
             feature_active = false;
             feature_exit_requested = false;
-            wifi_submenu_page = 0;
-            displayMenu();
-            handleButtons();
-            is_main_menu = false;
-            return;
+            displaySubmenu();
+            delay(200);
         }
+    }
 
-        if (wifi_submenu_page == 0 && current_submenu_index == 0) {
-            current_submenu_index = 0;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            PacketMonitor::ptmSetup();
-            while (current_submenu_index == 0 && !feature_exit_requested) {
-                current_submenu_index = 0;
-                in_sub_menu = true;
-                PacketMonitor::ptmLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-
-        if (wifi_submenu_page == 0 && current_submenu_index == 1) {
+    if (wifi_submenu_page == 0 && current_submenu_index == 1) {
+        current_submenu_index = 1;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        BeaconSpammer::beaconSpamSetup();
+        while (current_submenu_index == 1 && !feature_exit_requested) {
             current_submenu_index = 1;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            BeaconSpammer::beaconSpamSetup();
-            while (current_submenu_index == 1 && !feature_exit_requested) {
-                current_submenu_index = 1;
-                in_sub_menu = true;
-                BeaconSpammer::beaconSpamLoop();
-                if (isButtonPressed(BTN_SELECT)) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            BeaconSpammer::beaconSpamLoop();
+            if (isButtonPressed(BTN_SELECT)) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1409,33 +1035,33 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (wifi_submenu_page == 0 && current_submenu_index == 2) {
+    if (wifi_submenu_page == 0 && current_submenu_index == 2) {
+        current_submenu_index = 2;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        Deauther::deautherSetup();
+        while (current_submenu_index == 2 && !feature_exit_requested) {
             current_submenu_index = 2;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            Deauther::deautherSetup();
-            while (current_submenu_index == 2 && !feature_exit_requested) {
-                current_submenu_index = 2;
-                in_sub_menu = true;
-                Deauther::deautherLoop();
-                if (isButtonPressed(BTN_SELECT)) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            Deauther::deautherLoop();
+            if (isButtonPressed(BTN_SELECT)) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1443,33 +1069,33 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (wifi_submenu_page == 0 && current_submenu_index == 3) {
+    if (wifi_submenu_page == 0 && current_submenu_index == 3) {
+        current_submenu_index = 3;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        ProbeRequestFlood::probeRequestFloodSetup();
+        while (current_submenu_index == 3 && !feature_exit_requested) {
             current_submenu_index = 3;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            ProbeRequestFlood::probeRequestFloodSetup();
-            while (current_submenu_index == 3 && !feature_exit_requested) {
-                current_submenu_index = 3;
-                in_sub_menu = true;
-                ProbeRequestFlood::probeRequestFloodLoop();
-                if (isButtonPressed(BTN_SELECT)) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            ProbeRequestFlood::probeRequestFloodLoop();
+            if (isButtonPressed(BTN_SELECT)) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1477,33 +1103,33 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (wifi_submenu_page == 0 && current_submenu_index == 4) {
+    if (wifi_submenu_page == 0 && current_submenu_index == 4) {
+        current_submenu_index = 4;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        DeauthDetect::deauthdetectSetup();
+        while (current_submenu_index == 4 && !feature_exit_requested) {
             current_submenu_index = 4;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            DeauthDetect::deauthdetectSetup();
-            while (current_submenu_index == 4 && !feature_exit_requested) {
-                current_submenu_index = 4;
-                in_sub_menu = true;
-                DeauthDetect::deauthdetectLoop();
-                if (featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            DeauthDetect::deauthdetectLoop();
+            if (featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1511,33 +1137,33 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (wifi_submenu_page == 0 && current_submenu_index == 5) {
+    if (wifi_submenu_page == 0 && current_submenu_index == 5) {
+        current_submenu_index = 5;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        WifiScan::wifiscanSetup();
+        while (current_submenu_index == 5 && !feature_exit_requested) {
             current_submenu_index = 5;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            WifiScan::wifiscanSetup();
-            while (current_submenu_index == 5 && !feature_exit_requested) {
-                current_submenu_index = 5;
-                in_sub_menu = true;
-                WifiScan::wifiscanLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            WifiScan::wifiscanLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1545,32 +1171,32 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
-        if (wifi_submenu_page == 0 && current_submenu_index == 6) {
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+    if (wifi_submenu_page == 0 && current_submenu_index == 6) {
+        current_submenu_index = 6;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        CaptivePortal::cportalSetup();
+        while (current_submenu_index == 6 && !feature_exit_requested) {
             current_submenu_index = 6;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            CaptivePortal::cportalSetup();
-            while (current_submenu_index == 6 && !feature_exit_requested) {
-                current_submenu_index = 6;
-                in_sub_menu = true;
-                CaptivePortal::cportalLoop();
-                if (isButtonPressed(BTN_SELECT)) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            CaptivePortal::cportalLoop();
+            if (isButtonPressed(BTN_SELECT)) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1578,32 +1204,32 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
-        if (wifi_submenu_page == 0 && current_submenu_index == 7) {
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+    if (wifi_submenu_page == 0 && current_submenu_index == 7) {
+        current_submenu_index = 7;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        HiddenSsidReveal::hiddenSsidSetup();
+        while (current_submenu_index == 7 && !feature_exit_requested) {
             current_submenu_index = 7;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            HiddenSsidReveal::hiddenSsidSetup();
-            while (current_submenu_index == 7 && !feature_exit_requested) {
-                current_submenu_index = 7;
-                in_sub_menu = true;
-                HiddenSsidReveal::hiddenSsidLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            HiddenSsidReveal::hiddenSsidLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -1611,618 +1237,172 @@ void handleWiFiSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
-            }
-        }
-        if (wifi_submenu_page == 1 && current_submenu_index == 0) {
-            current_submenu_index = 0;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            WpsScanner::wpsScannerSetup();
-            while (wifi_submenu_page == 1 && current_submenu_index == 0 && !feature_exit_requested) {
-                current_submenu_index = 0;
-                in_sub_menu = true;
-                WpsScanner::wpsScannerLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-        if (wifi_submenu_page == 1 && current_submenu_index == 1) {
-            current_submenu_index = 1;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            ArpScanner::arpScannerSetup();
-            while (wifi_submenu_page == 1 && current_submenu_index == 1 && !feature_exit_requested) {
-                current_submenu_index = 1;
-                in_sub_menu = true;
-                ArpScanner::arpScannerLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-        if (wifi_submenu_page == 1 && current_submenu_index == 2) {
-            current_submenu_index = 2;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            KarmaAttack::karmaSetup();
-            while (wifi_submenu_page == 1 && current_submenu_index == 2 && !feature_exit_requested) {
-                current_submenu_index = 2;
-                in_sub_menu = true;
-                KarmaAttack::karmaLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-    }
-
-    if (!feature_active) {
-        int x, y;
-        if (!readTouchXY(x, y)) { return; }
-        delay(10);
-
-        layoutPagedFooterButtons();
-        const int footerHit = FeatureUI::hit(s_pagedFooterBtns, 2, x, y);
-        if (footerHit == 0) {
-            // Left: Main Menu
-            current_submenu_index = pagedBackBtnIndex();
-            last_interaction_time = millis();
-            displaySubmenu();
-            delay(120);
-            in_sub_menu = false;
-            feature_active = false;
-            feature_exit_requested = false;
-            wifi_submenu_page = 0;
-            displayMenu();
-            handleButtons();
-            is_main_menu = false;
-            return;
-        }
-        if (footerHit == 1) {
-            // Right: Next / Prev page
-            current_submenu_index = pagedPageBtnIndex();
-            last_interaction_time = millis();
-            displaySubmenu();
-            delay(120);
-            wifi_submenu_page = (wifi_submenu_page == 0) ? 1 : 0;
-            current_submenu_index = 0;
-            applyWifiSubmenuPage();
-            displaySubmenu();
-            delay(200);
-            return;
-        }
-
-        const int featureCount = wifiFeatureCount();
-        for (int i = 0; i < featureCount; i++) {
-            int yPos = 30 + i * 30;
-
-            int button_x1 = 10;
-            int button_y1 = yPos;
-            int button_x2 = 220;
-            int button_y2 = yPos + 30;
-
-            if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
-                current_submenu_index = i;
-                last_interaction_time = millis();
-                displaySubmenu();
-                delay(200);
-
-                if (wifi_submenu_page == 0 && current_submenu_index == 0) {
-                    current_submenu_index = 0;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    PacketMonitor::ptmSetup();
-                    while (current_submenu_index == 0 && !feature_exit_requested) {
-                        current_submenu_index = 0;
-                        in_sub_menu = true;
-                        PacketMonitor::ptmLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 1) {
-                    current_submenu_index = 1;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    BeaconSpammer::beaconSpamSetup();
-                    while (current_submenu_index == 1 && !feature_exit_requested) {
-                        current_submenu_index = 1;
-                        in_sub_menu = true;
-                        BeaconSpammer::beaconSpamLoop();
-                        if (isButtonPressed(BTN_SELECT)) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 2) {
-                    current_submenu_index = 2;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    Deauther::deautherSetup();
-                    while (current_submenu_index == 2 && !feature_exit_requested) {
-                        current_submenu_index = 2;
-                        in_sub_menu = true;
-                        Deauther::deautherLoop();
-                        if (isButtonPressed(BTN_SELECT)) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 3) {
-                    current_submenu_index = 3;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    ProbeRequestFlood::probeRequestFloodSetup();
-                    while (current_submenu_index == 3 && !feature_exit_requested) {
-                        current_submenu_index = 3;
-                        in_sub_menu = true;
-                        ProbeRequestFlood::probeRequestFloodLoop();
-                        if (isButtonPressed(BTN_SELECT)) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 4) {
-                    current_submenu_index = 4;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    DeauthDetect::deauthdetectSetup();
-                    while (current_submenu_index == 4 && !feature_exit_requested) {
-                        current_submenu_index = 4;
-                        in_sub_menu = true;
-                        DeauthDetect::deauthdetectLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 5) {
-                    current_submenu_index = 5;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    WifiScan::wifiscanSetup();
-                    while (current_submenu_index == 5 && !feature_exit_requested) {
-                        current_submenu_index = 5;
-                        in_sub_menu = true;
-                        WifiScan::wifiscanLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 6) {
-                    current_submenu_index = 6;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    CaptivePortal::cportalSetup();
-                    while (current_submenu_index == 6 && !feature_exit_requested) {
-                        current_submenu_index = 6;
-                        in_sub_menu = true;
-                        CaptivePortal::cportalLoop();
-                        if (isButtonPressed(BTN_SELECT)) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 0 && current_submenu_index == 7) {
-                    current_submenu_index = 7;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    HiddenSsidReveal::hiddenSsidSetup();
-                    while (current_submenu_index == 7 && !feature_exit_requested) {
-                        current_submenu_index = 7;
-                        in_sub_menu = true;
-                        HiddenSsidReveal::hiddenSsidLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 1 && current_submenu_index == 0) {
-                    current_submenu_index = 0;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    WpsScanner::wpsScannerSetup();
-                    while (wifi_submenu_page == 1 && current_submenu_index == 0 && !feature_exit_requested) {
-                        current_submenu_index = 0;
-                        in_sub_menu = true;
-                        WpsScanner::wpsScannerLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 1 && current_submenu_index == 1) {
-                    current_submenu_index = 1;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    ArpScanner::arpScannerSetup();
-                    while (wifi_submenu_page == 1 && current_submenu_index == 1 && !feature_exit_requested) {
-                        current_submenu_index = 1;
-                        in_sub_menu = true;
-                        ArpScanner::arpScannerLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (wifi_submenu_page == 1 && current_submenu_index == 2) {
-                    current_submenu_index = 2;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    KarmaAttack::karmaSetup();
-                    while (wifi_submenu_page == 1 && current_submenu_index == 2 && !feature_exit_requested) {
-                        current_submenu_index = 2;
-                        in_sub_menu = true;
-                        KarmaAttack::karmaLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
+                while (isButtonPressed(BTN_SELECT)) {
                 }
                 break;
             }
         }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+    if (wifi_submenu_page == 1 && current_submenu_index == 0) {
+        current_submenu_index = 0;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        WpsScanner::wpsScannerSetup();
+        while (wifi_submenu_page == 1 && current_submenu_index == 0 && !feature_exit_requested) {
+            current_submenu_index = 0;
+            in_sub_menu = true;
+            WpsScanner::wpsScannerLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+    if (wifi_submenu_page == 1 && current_submenu_index == 1) {
+        current_submenu_index = 1;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        ArpScanner::arpScannerSetup();
+        while (wifi_submenu_page == 1 && current_submenu_index == 1 && !feature_exit_requested) {
+            current_submenu_index = 1;
+            in_sub_menu = true;
+            ArpScanner::arpScannerLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+    if (wifi_submenu_page == 1 && current_submenu_index == 2) {
+        current_submenu_index = 2;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        KarmaAttack::karmaSetup();
+        while (wifi_submenu_page == 1 && current_submenu_index == 2 && !feature_exit_requested) {
+            current_submenu_index = 2;
+            in_sub_menu = true;
+            KarmaAttack::karmaLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
     }
 }
 
-void handleBluetoothSubmenuButtons() {
-    if (isButtonPressed(BTN_UP)) {
-        current_submenu_index = (current_submenu_index - 1 + active_submenu_size) % active_submenu_size;
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
+static void launchBluetoothSelection() {
+    last_interaction_time = millis();
+    delay(70);
 
-    if (isButtonPressed(BTN_DOWN)) {
-        current_submenu_index = (current_submenu_index + 1) % active_submenu_size;
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
-
-    if (isButtonPressed(BTN_SELECT)) {
-        last_interaction_time = millis();
-        delay(70);
-
-        if (current_submenu_index == pagedPageBtnIndex()) {
-            bluetooth_submenu_page = (bluetooth_submenu_page == 0) ? 1 : 0;
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 0) {
+        current_submenu_index = 0;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        BleJammer::blejamSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 0 && !feature_exit_requested) {
             current_submenu_index = 0;
-            applyBluetoothSubmenuPage();
-            displaySubmenu();
-            delay(200);
-            return;
+            in_sub_menu = true;
+            BleJammer::blejamLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
         }
-
-        if (current_submenu_index == pagedBackBtnIndex()) {
-            in_sub_menu = false;
+        BleJammer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
             feature_active = false;
             feature_exit_requested = false;
-            bluetooth_submenu_page = 0;
-            displayMenu();
-            handleButtons();
-            is_main_menu = false;
-            return;
+            displaySubmenu();
+            delay(200);
         }
+    }
 
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 0) {
-            current_submenu_index = 0;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            BleJammer::blejamSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 0 && !feature_exit_requested) {
-                current_submenu_index = 0;
-                in_sub_menu = true;
-                BleJammer::blejamLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            BleJammer::exit();
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 1) {
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 1) {
+        current_submenu_index = 1;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        BleSpoofer::spooferSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 1 && !feature_exit_requested) {
             current_submenu_index = 1;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            BleSpoofer::spooferSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 1 && !feature_exit_requested) {
-                current_submenu_index = 1;
-                in_sub_menu = true;
-                BleSpoofer::spooferLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            BleSpoofer::exit();
-            if (feature_exit_requested) {
+            BleSpoofer::spooferLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2230,34 +1410,34 @@ void handleBluetoothSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        BleSpoofer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 2) {
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 2) {
+        current_submenu_index = 2;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        SourApple::sourappleSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 2 && !feature_exit_requested) {
             current_submenu_index = 2;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            SourApple::sourappleSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 2 && !feature_exit_requested) {
-                current_submenu_index = 2;
-                in_sub_menu = true;
-                SourApple::sourappleLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            SourApple::exit();
-            if (feature_exit_requested) {
+            SourApple::sourappleLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2265,34 +1445,34 @@ void handleBluetoothSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        SourApple::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 3) {
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 3) {
+        current_submenu_index = 3;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        AirTagSpoofer::airTagSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 3 && !feature_exit_requested) {
             current_submenu_index = 3;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            AirTagSpoofer::airTagSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 3 && !feature_exit_requested) {
-                current_submenu_index = 3;
-                in_sub_menu = true;
-                AirTagSpoofer::airTagLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            AirTagSpoofer::exit();
-            if (feature_exit_requested) {
+            AirTagSpoofer::airTagLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2300,34 +1480,34 @@ void handleBluetoothSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        AirTagSpoofer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 4) {
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 4) {
+        current_submenu_index = 4;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        AirTagSniffer::airTagSnifferSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 4 && !feature_exit_requested) {
             current_submenu_index = 4;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            AirTagSniffer::airTagSnifferSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 4 && !feature_exit_requested) {
-                current_submenu_index = 4;
-                in_sub_menu = true;
-                AirTagSniffer::airTagSnifferLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            AirTagSniffer::exit();
-            if (feature_exit_requested) {
+            AirTagSniffer::airTagSnifferLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2335,34 +1515,34 @@ void handleBluetoothSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        AirTagSniffer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 5) {
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 5) {
+        current_submenu_index = 5;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        BleSniffer::blesnifferSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 5 && !feature_exit_requested) {
             current_submenu_index = 5;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            BleSniffer::blesnifferSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 5 && !feature_exit_requested) {
-                current_submenu_index = 5;
-                in_sub_menu = true;
-                BleSniffer::blesnifferLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            BleSniffer::exit();
-            if (feature_exit_requested) {
+            BleSniffer::blesnifferLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2370,34 +1550,34 @@ void handleBluetoothSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        BleSniffer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 6) {
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 6) {
+        current_submenu_index = 6;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        BleScan::bleScanSetup();
+        while (bluetooth_submenu_page == 0 && current_submenu_index == 6 && !feature_exit_requested) {
             current_submenu_index = 6;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            BleScan::bleScanSetup();
-            while (bluetooth_submenu_page == 0 && current_submenu_index == 6 && !feature_exit_requested) {
-                current_submenu_index = 6;
-                in_sub_menu = true;
-                BleScan::bleScanLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            BleScan::exit();
-            if (feature_exit_requested) {
+            BleScan::bleScanLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2405,464 +1585,112 @@ void handleBluetoothSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
-        if (bluetooth_submenu_page == 0 && current_submenu_index == 7) {
-            runBleDuckyFeature();
-        }
-
-        if (bluetooth_submenu_page == 1 && current_submenu_index == 0) {
-            current_submenu_index = 0;
+        BleScan::exit();
+        if (feature_exit_requested) {
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            BleSkimmer::bleSkimmerSetup();
-            while (bluetooth_submenu_page == 1 && current_submenu_index == 0 && !feature_exit_requested) {
-                current_submenu_index = 0;
-                in_sub_menu = true;
-                BleSkimmer::bleSkimmerLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            BleSkimmer::exit();
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-    }
-
-    if (!feature_active) {
-        int x, y;
-        if (!readTouchXY(x, y)) { return; }
-        delay(10);
-
-        layoutPagedFooterButtons();
-        const int footerHit = FeatureUI::hit(s_pagedFooterBtns, 2, x, y);
-        if (footerHit == 0) {
-            current_submenu_index = pagedBackBtnIndex();
-            last_interaction_time = millis();
-            displaySubmenu();
-            delay(120);
-            in_sub_menu = false;
+            is_main_menu = false;
+            submenu_initialized = false;
             feature_active = false;
             feature_exit_requested = false;
-            bluetooth_submenu_page = 0;
-            displayMenu();
-            handleButtons();
-            is_main_menu = false;
-            return;
-        }
-        if (footerHit == 1) {
-            current_submenu_index = pagedPageBtnIndex();
-            last_interaction_time = millis();
-            displaySubmenu();
-            delay(120);
-            bluetooth_submenu_page = (bluetooth_submenu_page == 0) ? 1 : 0;
-            current_submenu_index = 0;
-            applyBluetoothSubmenuPage();
             displaySubmenu();
             delay(200);
-            return;
         }
+    }
+    if (bluetooth_submenu_page == 0 && current_submenu_index == 7) {
+        runBleDuckyFeature();
+    }
 
-        const int featureCount = bluetoothFeatureCount();
-        for (int i = 0; i < featureCount; i++) {
-            int yPos = 30 + i * 30;
-
-            int button_x1 = 10;
-            int button_y1 = yPos;
-            int button_x2 = 220;
-            int button_y2 = yPos + 30;
-
-            if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
-                current_submenu_index = i;
-                last_interaction_time = millis();
+    if (bluetooth_submenu_page == 1 && current_submenu_index == 0) {
+        current_submenu_index = 0;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        BleSkimmer::bleSkimmerSetup();
+        while (bluetooth_submenu_page == 1 && current_submenu_index == 0 && !feature_exit_requested) {
+            current_submenu_index = 0;
+            in_sub_menu = true;
+            BleSkimmer::bleSkimmerLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
-
-                if (bluetooth_submenu_page == 0 && current_submenu_index == 0) {
-                    current_submenu_index = 0;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    BleJammer::blejamSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 0 && !feature_exit_requested) {
-                        current_submenu_index = 0;
-                        in_sub_menu = true;
-                        BleJammer::blejamLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    BleJammer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 1) {
-                    current_submenu_index = 1;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    BleSpoofer::spooferSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 1 && !feature_exit_requested) {
-                        current_submenu_index = 1;
-                        in_sub_menu = true;
-                        BleSpoofer::spooferLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    BleSpoofer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 2) {
-                    current_submenu_index = 2;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    SourApple::sourappleSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 2 && !feature_exit_requested) {
-                        current_submenu_index = 2;
-                        in_sub_menu = true;
-                        SourApple::sourappleLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    SourApple::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 3) {
-                    current_submenu_index = 3;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    AirTagSpoofer::airTagSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 3 && !feature_exit_requested) {
-                        current_submenu_index = 3;
-                        in_sub_menu = true;
-                        AirTagSpoofer::airTagLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    AirTagSpoofer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 4) {
-                    current_submenu_index = 4;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    AirTagSniffer::airTagSnifferSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 4 && !feature_exit_requested) {
-                        current_submenu_index = 4;
-                        in_sub_menu = true;
-                        AirTagSniffer::airTagSnifferLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    AirTagSniffer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 5) {
-                    current_submenu_index = 5;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    BleSniffer::blesnifferSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 5 && !feature_exit_requested) {
-                        current_submenu_index = 5;
-                        in_sub_menu = true;
-                        BleSniffer::blesnifferLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    BleSniffer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 6) {
-                    current_submenu_index = 6;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    BleScan::bleScanSetup();
-                    while (bluetooth_submenu_page == 0 && current_submenu_index == 6 && !feature_exit_requested) {
-                        current_submenu_index = 6;
-                        in_sub_menu = true;
-                        BleScan::bleScanLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    BleScan::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (bluetooth_submenu_page == 0 && current_submenu_index == 7) {
-                    runBleDuckyFeature();
-                } else if (bluetooth_submenu_page == 1 && current_submenu_index == 0) {
-                    current_submenu_index = 0;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    BleSkimmer::bleSkimmerSetup();
-                    while (bluetooth_submenu_page == 1 && current_submenu_index == 0 && !feature_exit_requested) {
-                        current_submenu_index = 0;
-                        in_sub_menu = true;
-                        BleSkimmer::bleSkimmerLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    BleSkimmer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
+                while (isButtonPressed(BTN_SELECT)) {
                 }
                 break;
             }
         }
+        BleSkimmer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
     }
 }
 
-void handleNRFSubmenuButtons() {
-    if (isButtonPressed(BTN_UP)) {
-        current_submenu_index = (current_submenu_index - 1 + active_submenu_size) % active_submenu_size;
-        if (current_submenu_index < 0) {
-            current_submenu_index = NUM_SUBMENU_ITEMS - 1;
-        }
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
+static void launchNrfSelection() {
+    last_interaction_time = millis();
+    delay(200);
 
-    if (isButtonPressed(BTN_DOWN)) {
-        current_submenu_index = (current_submenu_index + 1) % active_submenu_size;
-        if (current_submenu_index >= NUM_SUBMENU_ITEMS) {
+    if (current_submenu_index == 0) {
+        current_submenu_index = 0;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        Scanner::scannerSetup();
+        while (current_submenu_index == 0 && !feature_exit_requested) {
             current_submenu_index = 0;
+            in_sub_menu = true;
+            Scanner::scannerLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
         }
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
-
-    if (isButtonPressed(BTN_SELECT)) {
-        last_interaction_time = millis();
-        delay(200);
-
-        if (current_submenu_index == 6) {
-            in_sub_menu = false;
+        Scanner::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
             feature_active = false;
             feature_exit_requested = false;
-            displayMenu();
-            handleButtons();
-            is_main_menu = false;
+            displaySubmenu();
+            delay(200);
         }
+    }
 
-        if (current_submenu_index == 0) {
-            current_submenu_index = 0;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            Scanner::scannerSetup();
-            while (current_submenu_index == 0 && !feature_exit_requested) {
-                current_submenu_index = 0;
-                in_sub_menu = true;
-                Scanner::scannerLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            Scanner::exit();
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-
-        if (current_submenu_index == 1) {
+    if (current_submenu_index == 1) {
+        current_submenu_index = 1;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        ProtoKill::prokillSetup();
+        while (current_submenu_index == 1 && !feature_exit_requested) {
             current_submenu_index = 1;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            ProtoKill::prokillSetup();
-            while (current_submenu_index == 1 && !feature_exit_requested) {
-                current_submenu_index = 1;
-                in_sub_menu = true;
-                ProtoKill::prokillLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            ProtoKill::exit();
-            if (feature_exit_requested) {
+            ProtoKill::prokillLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2870,34 +1698,34 @@ void handleNRFSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        ProtoKill::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (current_submenu_index == 2) {
+    if (current_submenu_index == 2) {
+        current_submenu_index = 2;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        EsbSniffer::esbSnifferSetup();
+        while (current_submenu_index == 2 && !feature_exit_requested) {
             current_submenu_index = 2;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            EsbSniffer::esbSnifferSetup();
-            while (current_submenu_index == 2 && !feature_exit_requested) {
-                current_submenu_index = 2;
-                in_sub_menu = true;
-                EsbSniffer::esbSnifferLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            EsbSniffer::exit();
-            if (feature_exit_requested) {
+            EsbSniffer::esbSnifferLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2905,34 +1733,34 @@ void handleNRFSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        EsbSniffer::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (current_submenu_index == 3) {
+    if (current_submenu_index == 3) {
+        current_submenu_index = 3;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        EsbReplay::esbReplaySetup();
+        while (current_submenu_index == 3 && !feature_exit_requested) {
             current_submenu_index = 3;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            EsbReplay::esbReplaySetup();
-            while (current_submenu_index == 3 && !feature_exit_requested) {
-                current_submenu_index = 3;
-                in_sub_menu = true;
-                EsbReplay::esbReplayLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            EsbReplay::exit();
-            if (feature_exit_requested) {
+            EsbReplay::esbReplayLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2940,34 +1768,34 @@ void handleNRFSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        EsbReplay::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (current_submenu_index == 4) {
+    if (current_submenu_index == 4) {
+        current_submenu_index = 4;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        MouseJack::mouseJackSetup();
+        while (current_submenu_index == 4 && !feature_exit_requested) {
             current_submenu_index = 4;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            MouseJack::mouseJackSetup();
-            while (current_submenu_index == 4 && !feature_exit_requested) {
-                current_submenu_index = 4;
-                in_sub_menu = true;
-                MouseJack::mouseJackLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            MouseJack::exit();
-            if (feature_exit_requested) {
+            MouseJack::mouseJackLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -2975,34 +1803,34 @@ void handleNRFSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
             }
         }
+        MouseJack::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
 
-        if (current_submenu_index == 5) {
+    if (current_submenu_index == 5) {
+        current_submenu_index = 5;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        MouseJackInject::mouseJackInjectSetup();
+        while (current_submenu_index == 5 && !feature_exit_requested) {
             current_submenu_index = 5;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            MouseJackInject::mouseJackInjectSetup();
-            while (current_submenu_index == 5 && !feature_exit_requested) {
-                current_submenu_index = 5;
-                in_sub_menu = true;
-                MouseJackInject::mouseJackInjectLoop();
-                if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            MouseJackInject::exit();
-            if (feature_exit_requested) {
+            MouseJackInject::mouseJackInjectLoop();
+            if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -3010,298 +1838,39 @@ void handleNRFSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
-            }
-        }
-    }
-
-    if (!feature_active) {
-        int x, y;
-        if (!readTouchXY(x, y)) { return; }
-        delay(10);
-        for (int i = 0; i < active_submenu_size; i++) {
-            int yPos = submenuItemY(i);
-
-            int button_x1 = 10;
-            int button_y1 = yPos;
-            int button_x2 = 220;
-            int button_y2 = yPos + 28;
-
-            if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
-                current_submenu_index = i;
-                last_interaction_time = millis();
-                displaySubmenu();
-                delay(200);
-
-                if (current_submenu_index == 6) {
-                    in_sub_menu = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displayMenu();
-                    handleButtons();
-                    is_main_menu = false;
-                } else if (current_submenu_index == 0) {
-                    current_submenu_index = 0;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    Scanner::scannerSetup();
-                    while (current_submenu_index == 0 && !feature_exit_requested) {
-                        current_submenu_index = 0;
-                        in_sub_menu = true;
-                        Scanner::scannerLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    Scanner::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 1) {
-                    current_submenu_index = 1;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    ProtoKill::prokillSetup();
-                    while (current_submenu_index == 1 && !feature_exit_requested) {
-                        current_submenu_index = 1;
-                        in_sub_menu = true;
-                        ProtoKill::prokillLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    ProtoKill::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 2) {
-                    current_submenu_index = 2;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    EsbSniffer::esbSnifferSetup();
-                    while (current_submenu_index == 2 && !feature_exit_requested) {
-                        current_submenu_index = 2;
-                        in_sub_menu = true;
-                        EsbSniffer::esbSnifferLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    EsbSniffer::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 3) {
-                    current_submenu_index = 3;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    EsbReplay::esbReplaySetup();
-                    while (current_submenu_index == 3 && !feature_exit_requested) {
-                        current_submenu_index = 3;
-                        in_sub_menu = true;
-                        EsbReplay::esbReplayLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    EsbReplay::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 4) {
-                    current_submenu_index = 4;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    MouseJack::mouseJackSetup();
-                    while (current_submenu_index == 4 && !feature_exit_requested) {
-                        current_submenu_index = 4;
-                        in_sub_menu = true;
-                        MouseJack::mouseJackLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    MouseJack::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 5) {
-                    current_submenu_index = 5;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    MouseJackInject::mouseJackInjectSetup();
-                    while (current_submenu_index == 5 && !feature_exit_requested) {
-                        current_submenu_index = 5;
-                        in_sub_menu = true;
-                        MouseJackInject::mouseJackInjectLoop();
-                        if (isButtonPressed(BTN_SELECT) || featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    MouseJackInject::exit();
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
+                while (isButtonPressed(BTN_SELECT)) {
                 }
                 break;
             }
+        }
+        MouseJackInject::exit();
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
         }
     }
 }
 
-void handleSubGHzSubmenuButtons() {
-    if (isButtonPressed(BTN_UP)) {
-        current_submenu_index = (current_submenu_index - 1 + active_submenu_size) % active_submenu_size;
-        if (current_submenu_index < 0) {
-            current_submenu_index = NUM_SUBMENU_ITEMS - 1;
-        }
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
+static void launchSubGhzSelection() {
+    last_interaction_time = millis();
+    delay(200);
 
-    if (isButtonPressed(BTN_DOWN)) {
-        current_submenu_index = (current_submenu_index + 1) % active_submenu_size;
-        if (current_submenu_index >= NUM_SUBMENU_ITEMS) {
-            current_submenu_index = 0;
-        }
-        last_interaction_time = millis();
-        displaySubmenu();
-        delay(200);
-    }
-
-    if (isButtonPressed(BTN_SELECT)) {
-        last_interaction_time = millis();
-        delay(200);
-
-        if (current_submenu_index == 5) {
-            in_sub_menu = false;
-            feature_active = false;
-            feature_exit_requested = false;
-            displayMenu();
-            handleButtons();
-            is_main_menu = false;
-        }
-
-        if (current_submenu_index == 0) {
+    if (current_submenu_index == 0) {
+        current_submenu_index = 0;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        replayat::ReplayAttackSetup();
+        while (current_submenu_index == 0 && !feature_exit_requested) {
             current_submenu_index = 0;
             in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            replayat::ReplayAttackSetup();
-            while (current_submenu_index == 0 && !feature_exit_requested) {
-                current_submenu_index = 0;
-                in_sub_menu = true;
-                replayat::ReplayAttackLoop();
-                if (featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
+            replayat::ReplayAttackLoop();
+            if (featureExitButtonPressed()) {
                 in_sub_menu = true;
                 is_main_menu = false;
                 submenu_initialized = false;
@@ -3309,334 +1878,155 @@ void handleSubGHzSubmenuButtons() {
                 feature_exit_requested = false;
                 displaySubmenu();
                 delay(200);
-            }
-        }
-
-        if (current_submenu_index == 1) {
-            current_submenu_index = 1;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            subjammer::subjammerSetup();
-            while (current_submenu_index == 1 && !feature_exit_requested) {
-                current_submenu_index = 1;
-                in_sub_menu = true;
-                subjammer::subjammerLoop();
-                if (featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-
-        if (current_submenu_index == 2) {
-            current_submenu_index = 2;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            SubBrute::subBruteSetup();
-            while (current_submenu_index == 2 && !feature_exit_requested) {
-                current_submenu_index = 2;
-                in_sub_menu = true;
-                SubBrute::subBruteLoop();
-                if (featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-
-        if (current_submenu_index == 3) {
-            current_submenu_index = 3;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            jammingdetector::Setup();
-            while (current_submenu_index == 3 && !feature_exit_requested) {
-                current_submenu_index = 3;
-                in_sub_menu = true;
-                jammingdetector::Loop();
-                if (featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-
-        if (current_submenu_index == 4) {
-            current_submenu_index = 4;
-            in_sub_menu = true;
-            feature_active = true;
-            feature_exit_requested = false;
-            SavedProfile::saveSetup();
-            while (current_submenu_index == 4 && !feature_exit_requested) {
-                current_submenu_index = 4;
-                in_sub_menu = true;
-                SavedProfile::saveLoop();
-                if (featureExitButtonPressed()) {
-                    in_sub_menu = true;
-                    is_main_menu = false;
-                    submenu_initialized = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displaySubmenu();
-                    delay(200);
-                    while (isButtonPressed(BTN_SELECT)) {
-                    }
-                    break;
-                }
-            }
-            if (feature_exit_requested) {
-                in_sub_menu = true;
-                is_main_menu = false;
-                submenu_initialized = false;
-                feature_active = false;
-                feature_exit_requested = false;
-                displaySubmenu();
-                delay(200);
-            }
-        }
-    }
-
-    if (!feature_active) {
-        int x, y;
-        if (!readTouchXY(x, y)) { return; }
-        delay(10);
-        for (int i = 0; i < active_submenu_size; i++) {
-            int yPos = submenuItemY(i);
-
-            int button_x1 = 10;
-            int button_y1 = yPos;
-            int button_x2 = 220;
-            int button_y2 = yPos + 28;
-
-            if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
-                current_submenu_index = i;
-                last_interaction_time = millis();
-                displaySubmenu();
-                delay(200);
-
-                if (current_submenu_index == 5) {
-                    in_sub_menu = false;
-                    feature_active = false;
-                    feature_exit_requested = false;
-                    displayMenu();
-                    handleButtons();
-                    is_main_menu = false;
-                } else if (current_submenu_index == 0) {
-                    current_submenu_index = 0;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    replayat::ReplayAttackSetup();
-                    while (current_submenu_index == 0 && !feature_exit_requested) {
-                        current_submenu_index = 0;
-                        in_sub_menu = true;
-                        replayat::ReplayAttackLoop();
-                        if (featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 1) {
-                    current_submenu_index = 1;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    subjammer::subjammerSetup();
-                    while (current_submenu_index == 1 && !feature_exit_requested) {
-                        current_submenu_index = 1;
-                        in_sub_menu = true;
-                        subjammer::subjammerLoop();
-                        if (featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 2) {
-                    current_submenu_index = 2;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    SubBrute::subBruteSetup();
-                    while (current_submenu_index == 2 && !feature_exit_requested) {
-                        current_submenu_index = 2;
-                        in_sub_menu = true;
-                        SubBrute::subBruteLoop();
-                        if (featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 3) {
-                    current_submenu_index = 3;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    jammingdetector::Setup();
-                    while (current_submenu_index == 3 && !feature_exit_requested) {
-                        current_submenu_index = 3;
-                        in_sub_menu = true;
-                        jammingdetector::Loop();
-                        if (featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
-                } else if (current_submenu_index == 4) {
-                    current_submenu_index = 4;
-                    in_sub_menu = true;
-                    feature_active = true;
-                    feature_exit_requested = false;
-                    SavedProfile::saveSetup();
-                    while (current_submenu_index == 4 && !feature_exit_requested) {
-                        current_submenu_index = 4;
-                        in_sub_menu = true;
-                        SavedProfile::saveLoop();
-                        if (featureExitButtonPressed()) {
-                            in_sub_menu = true;
-                            is_main_menu = false;
-                            submenu_initialized = false;
-                            feature_active = false;
-                            feature_exit_requested = false;
-                            displaySubmenu();
-                            delay(200);
-                            while (isButtonPressed(BTN_SELECT)) {
-                            }
-                            break;
-                        }
-                    }
-                    if (feature_exit_requested) {
-                        in_sub_menu = true;
-                        is_main_menu = false;
-                        submenu_initialized = false;
-                        feature_active = false;
-                        feature_exit_requested = false;
-                        displaySubmenu();
-                        delay(200);
-                    }
+                while (isButtonPressed(BTN_SELECT)) {
                 }
                 break;
             }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+
+    if (current_submenu_index == 1) {
+        current_submenu_index = 1;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        subjammer::subjammerSetup();
+        while (current_submenu_index == 1 && !feature_exit_requested) {
+            current_submenu_index = 1;
+            in_sub_menu = true;
+            subjammer::subjammerLoop();
+            if (featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+
+    if (current_submenu_index == 2) {
+        current_submenu_index = 2;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        SubBrute::subBruteSetup();
+        while (current_submenu_index == 2 && !feature_exit_requested) {
+            current_submenu_index = 2;
+            in_sub_menu = true;
+            SubBrute::subBruteLoop();
+            if (featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+
+    if (current_submenu_index == 3) {
+        current_submenu_index = 3;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        jammingdetector::Setup();
+        while (current_submenu_index == 3 && !feature_exit_requested) {
+            current_submenu_index = 3;
+            in_sub_menu = true;
+            jammingdetector::Loop();
+            if (featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
+        }
+    }
+
+    if (current_submenu_index == 4) {
+        current_submenu_index = 4;
+        in_sub_menu = true;
+        feature_active = true;
+        feature_exit_requested = false;
+        SavedProfile::saveSetup();
+        while (current_submenu_index == 4 && !feature_exit_requested) {
+            current_submenu_index = 4;
+            in_sub_menu = true;
+            SavedProfile::saveLoop();
+            if (featureExitButtonPressed()) {
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                displaySubmenu();
+                delay(200);
+                while (isButtonPressed(BTN_SELECT)) {
+                }
+                break;
+            }
+        }
+        if (feature_exit_requested) {
+            in_sub_menu = true;
+            is_main_menu = false;
+            submenu_initialized = false;
+            feature_active = false;
+            feature_exit_requested = false;
+            displaySubmenu();
+            delay(200);
         }
     }
 }
@@ -4469,172 +2859,423 @@ void handleSettingsSubmenuButtons() {
   displayMenu();
 }
 
-void handleButtons() {
-    if (in_sub_menu) {
-        switch (current_menu_index) {
+// Blocks until the finger lifts, so the tap that opened a screen is not also
+// read by the screen it opened.
+static void waitTouchRelease(uint32_t maxMs = 800) {
+    const uint32_t start = millis();
+    while (isTouchDownDismiss() && millis() - start < maxMs) {
+        delay(10);
+    }
+}
 
-            case 0: handleWiFiSubmenuButtons(); break;
-            case 1: handleNRFSubmenuButtons(); break;
-            case 2: handleOtherSubmenuButtons(); break;
-            case 3: /* Settings: full-screen AppSettings, not list submenu */ break;
-            case 4: handleBluetoothSubmenuButtons(); break;
-            case 5: handleSubGHzSubmenuButtons(); break;
-            case 6: handleToolsSubmenuButtons(); break;
-            default: break;
-        }
+/*──────────────────────── Radios ────────────────────────*/
+
+struct RadioFeature {
+    const char* name;
+    const unsigned char* icon;
+    const char* note;
+};
+
+// Each list is in launcher order: for Wi-Fi and Bluetooth that is page 0 and
+// then page 1 of the old two-page menus.
+static const RadioFeature kWifiFeatures[] = {
+    {"Packet Monitor",       bitmap_icon_wifi,        "Live waterfall across all 14 channels, with optional PCAP logging to SD."},
+    {"Beacon Spammer",       bitmap_icon_antenna,     "Broadcasts fake network names, custom or random."},
+    {"WiFi Deauther",        bitmap_icon_wifi_jammer, "Sends deauth frames to knock clients off an access point."},
+    {"Probe Request Flood",  vault_art_gear16,        "Floods probe requests to stress an access point."},
+    {"Deauth Detector",      bitmap_icon_eye2,        "Watches for deauth attacks aimed at you."},
+    {"WiFi Scanner",         bitmap_icon_jammer,      "Lists nearby networks with details."},
+    {"Captive Portal",       bitmap_icon_bash,        "Access point, DNS and web server. Can clone a network and serve a sign-in page."},
+    {"Hidden SSID Revealer", bitmap_icon_eye_blind,   "Gets hidden networks to give up their names."},
+    {"WPS Scanner",          bitmap_icon_key,         "Finds access points with WPS turned on."},
+    {"ARP Scanner",          bitmap_icon_list,        "Joins a network and maps the devices on it, with IP and MAC."},
+    {"Karma Attack",         bitmap_icon_devil,       "Answers probe requests as the network a device is looking for."},
+};
+
+static const RadioFeature kBluetoothFeatures[] = {
+    {"BLE Jammer",       bitmap_icon_ble_jammer,       "Disrupts BLE and classic Bluetooth channels."},
+    {"BLE Spoofer",      bitmap_icon_spoofer,          "Broadcasts fake BLE advertisements."},
+    {"Sour Apple",       bitmap_icon_apple,            "Spoofs Apple advertisements, the pop-up kind."},
+    {"AirTag Spoofer",   bitmap_icon_tags,             "Broadcasts fake AirTag signals."},
+    {"AirTag Sniffer",   bitmap_icon_magnifying_glass, "Watches for AirTags in range."},
+    {"Sniffer",          bitmap_icon_analyzer,         "Tracks MAC, signal strength, packet count and last-seen time."},
+    {"BLE Scanner",      bitmap_icon_graph,            "Finds BLE devices, hidden or not."},
+    {"BLE Rubber Ducky", bitmap_icon_rubber_ducky,     "Acts as a Bluetooth keyboard and types scripts from /ducky on the SD card."},
+    {"Skimmer Detect",   bitmap_icon_Wireless_4,       "Scans for the Bluetooth modules that card skimmers tend to use."},
+};
+
+static const RadioFeature kNrfFeatures[] = {
+    {"Scanner",          bitmap_icon_scanner,          "Spectrum analyzer across 128 channels."},
+    {"Proto Kill",       vault_art_gear16,             "Disrupts Zigbee, Wi-Fi and other 2.4 GHz protocols."},
+    {"ESB Sniffer",      bitmap_icon_analyzer,         "Passively captures Enhanced ShockBurst packets."},
+    {"ESB Replay",       bitmap_icon_follow,           "Replays captured ESB packets."},
+    {"MouseJack Scan",   bitmap_icon_magnifying_glass, "Finds vulnerable wireless mice and keyboards."},
+    {"MouseJack Inject", bitmap_icon_key,              "Types keystrokes into a vulnerable wireless receiver."},
+};
+
+static const RadioFeature kSubGhzFeatures[] = {
+    {"Replay Attack",     bitmap_icon_antenna, "Captures a sub-GHz command, a garage remote say, and plays it back."},
+    {"SubGHz Jammer",     bitmap_icon_no_signal, "Disrupts sub-GHz links across several bands."},
+    {"De Bruijn / Brute", bitmap_icon_graph_self_loop, "Runs through every fixed code for simple remotes."},
+    {"Jamming Detector",  bitmap_icon_Voice_Id, "Receive-only watch for sub-GHz jamming, the kind used against car fobs."},
+    {"Saved Profile",     bitmap_icon_list, "Stores and manages the signals you captured."},
+};
+
+struct RadioTab {
+    const char* label;    // bottom tab
+    const char* module;   // what the OK prompt names in Pip-Boy mode
+    int category;         // current_menu_index while this tab is showing
+    const RadioFeature* features;
+    int count;
+};
+
+static const RadioTab kRadioTabs[VAULT_RADIO_TABS] = {
+    {"WIFI", nullptr,  MENU_WIFI,      kWifiFeatures,      (int)(sizeof(kWifiFeatures) / sizeof(kWifiFeatures[0]))},
+    {"BT",   nullptr,  MENU_BLUETOOTH, kBluetoothFeatures, (int)(sizeof(kBluetoothFeatures) / sizeof(kBluetoothFeatures[0]))},
+    {"2.4G", "NRF24",  MENU_NRF,       kNrfFeatures,       (int)(sizeof(kNrfFeatures) / sizeof(kNrfFeatures[0]))},
+    {"SUBG", "CC1101", MENU_SUBGHZ,    kSubGhzFeatures,    (int)(sizeof(kSubGhzFeatures) / sizeof(kSubGhzFeatures[0]))},
+};
+
+static int radios_tab = 0;
+static int radios_sel[VAULT_RADIO_TABS] = {0, 0, 0, 0};  // remembered per tab
+static int radios_top = 0;                               // first visible row
+
+static const RadioTab& radioTab() { return kRadioTabs[radios_tab]; }
+
+// Scrolls just far enough to keep the highlighted row on screen.
+static void radiosClampScroll() {
+    const int rows = vaultRadiosVisibleRows();
+    const int sel = radios_sel[radios_tab];
+    if (sel < radios_top) radios_top = sel;
+    if (sel >= radios_top + rows) radios_top = sel - rows + 1;
+    radios_top = constrain(radios_top, 0, max(0, radioTab().count - rows));
+}
+
+static void radiosDrawRowAt(int index) {
+    const RadioTab& t = radioTab();
+    const int slot = index - radios_top;
+    vaultRadiosDrawRow(slot, index < t.count ? t.features[index].name : nullptr,
+                       index == radios_sel[radios_tab]);
+}
+
+static void radiosDrawList() {
+    const int rows = vaultRadiosVisibleRows();
+    for (int slot = 0; slot < rows; ++slot) {
+        radiosDrawRowAt(radios_top + slot);
+    }
+    vaultRadiosDrawScroll(radioTab().count, radios_top);
+}
+
+static void radiosDrawDetail() {
+    const RadioTab& t = radioTab();
+    const RadioFeature& f = t.features[radios_sel[radios_tab]];
+    vaultRadiosDrawDetail(f.icon, f.note);
+    vaultRadiosDrawCount(radios_sel[radios_tab] + 1, t.count);
+}
+
+static void radiosDrawTabs() {
+    const char* labels[VAULT_RADIO_TABS];
+    for (int i = 0; i < VAULT_RADIO_TABS; ++i) labels[i] = kRadioTabs[i].label;
+    vaultRadiosDrawTabs(labels, radios_tab);
+}
+
+static void radiosDrawAll() {
+    setTouchButtonInputEnabled(false);
+    // The home screen repaints in full when this one is left.
+    menu_initialized = false;
+    last_menu_index = -1;
+
+    vaultRadiosDrawFrame("RADIOS");
+    drawStatusBar(currentBatteryVoltage, true);
+    radiosClampScroll();
+    radiosDrawList();
+    radiosDrawDetail();
+    radiosDrawTabs();
+    submenu_initialized = true;
+}
+
+static void radiosSelect(int index) {
+    const int count = radioTab().count;
+    const int previous = radios_sel[radios_tab];
+    index = ((index % count) + count) % count;
+    if (index == previous) return;
+
+    const int oldTop = radios_top;
+    radios_sel[radios_tab] = index;
+    radiosClampScroll();
+    if (radios_top != oldTop) {
+        radiosDrawList();
     } else {
+        radiosDrawRowAt(previous);
+        radiosDrawRowAt(index);
+    }
+    radiosDrawDetail();
+}
 
-        if (isButtonPressed(BTN_UP) && !is_main_menu) {
-            current_menu_index--;
-            if (current_menu_index < 0) {
-                current_menu_index = NUM_MENU_ITEMS - 1;
-            }
-            last_interaction_time = millis();
-            displayMenu();
+static void radiosSelectTab(int tab) {
+    if (tab == radios_tab) return;
+    radios_tab = tab;
+    current_menu_index = radioTab().category;
+    radios_top = 0;
+    radiosClampScroll();
+    radiosDrawList();
+    radiosDrawDetail();
+    radiosDrawTabs();
+}
+
+static void radiosExit() {
+    in_sub_menu = false;
+    feature_active = false;
+    feature_exit_requested = false;
+    is_main_menu = false;
+    displayMenu();
+    waitTouchRelease();
+}
+
+// Hands the highlighted feature to its category's launcher, which blocks
+// until the feature exits, then puts the Radios screen back.
+static void radiosLaunch() {
+    const RadioTab& t = radioTab();
+    const int feature = radios_sel[radios_tab];
+
+    current_menu_index = t.category;
+    in_sub_menu = true;
+    radios_launching = true;
+    switch (t.category) {
+        case MENU_WIFI:
+            wifi_submenu_page = (feature < WIFI_PAGE0_FEATURES) ? 0 : 1;
+            current_submenu_index = feature - wifi_submenu_page * WIFI_PAGE0_FEATURES;
+            launchWifiSelection();
+            break;
+        case MENU_BLUETOOTH:
+            bluetooth_submenu_page = (feature < BT_PAGE0_FEATURES) ? 0 : 1;
+            current_submenu_index = feature - bluetooth_submenu_page * BT_PAGE0_FEATURES;
+            launchBluetoothSelection();
+            break;
+        case MENU_NRF:
+            current_submenu_index = feature;
+            launchNrfSelection();
+            break;
+        case MENU_SUBGHZ:
+            current_submenu_index = feature;
+            launchSubGhzSelection();
+            break;
+    }
+    radios_launching = false;
+
+    current_menu_index = t.category;
+    in_sub_menu = true;
+    is_main_menu = false;
+    feature_active = false;
+    feature_exit_requested = false;
+    radiosDrawAll();
+    waitTouchRelease();
+}
+
+// Opens the Radios screen from home, behind its loading card.
+static void openRadios() {
+    vaultDrawStranger("RADIOS");
+    static const char* const kSteps[] = {"TUNING", "TUNING.", "TUNING..", "TUNING..."};
+    for (const char* step : kSteps) {
+        vaultStrangerStatus(step);
+        delay(160);
+    }
+
+    current_menu_index = radioTab().category;
+    in_sub_menu = true;
+    submenu_initialized = false;
+    radiosDrawAll();
+    waitTouchRelease();
+}
+
+static void handleRadiosInput() {
+    if (isButtonPressed(BTN_UP)) {
+        radiosSelect(radios_sel[radios_tab] - 1);
+        last_interaction_time = millis();
+        delay(150);
+    }
+    if (isButtonPressed(BTN_DOWN)) {
+        radiosSelect(radios_sel[radios_tab] + 1);
+        last_interaction_time = millis();
+        delay(150);
+    }
+    // LEFT and RIGHT walk the tabs; LEFT from the first tab goes home.
+    if (isButtonPressed(BTN_LEFT)) {
+        last_interaction_time = millis();
+        if (radios_tab == 0) {
+            radiosExit();
             delay(200);
+            return;
         }
+        radiosSelectTab(radios_tab - 1);
+        delay(200);
+    }
+    if (isButtonPressed(BTN_RIGHT)) {
+        last_interaction_time = millis();
+        radiosSelectTab((radios_tab + 1) % VAULT_RADIO_TABS);
+        delay(200);
+    }
+    if (isButtonPressed(BTN_SELECT)) {
+        last_interaction_time = millis();
+        delay(150);
+        radiosLaunch();
+        return;
+    }
 
-        if (isButtonPressed(BTN_DOWN) && !is_main_menu) {
-            current_menu_index++;
-            if (current_menu_index >= NUM_MENU_ITEMS) {
-                current_menu_index = 0;
-            }
-            last_interaction_time = millis();
-            displayMenu();
-            delay(200);
-        }
+    int x, y;
+    if (!readTouchXY(x, y)) {
+        return;
+    }
+    last_interaction_time = millis();
 
-        if (isButtonPressed(BTN_LEFT) && !is_main_menu) {
-            int row = current_menu_index % 4;
-            if (current_menu_index >= 4) {
-                current_menu_index = row;
-            } else if (current_menu_index == 0) {
-                current_menu_index = 3;
+    const int tab = vaultRadiosHitTab(x, y);
+    if (tab == 0) {
+        radiosExit();
+        return;
+    }
+    if (tab > 0) {
+        radiosSelectTab(tab - 1);
+        waitTouchRelease();
+        return;
+    }
+
+    // A tap highlights a row and shows its note. OPEN, the figure, or a
+    // second tap on the highlighted row starts it.
+    if (vaultRadiosHitOpen(x, y)) {
+        waitTouchRelease();
+        radiosLaunch();
+        return;
+    }
+    const int slot = vaultRadiosHitRow(x, y);
+    if (slot >= 0) {
+        const int index = radios_top + slot;
+        if (index < radioTab().count) {
+            if (index == radios_sel[radios_tab]) {
+                waitTouchRelease();
+                radiosLaunch();
             } else {
-                current_menu_index = row - 1;
+                radiosSelect(index);
+                waitTouchRelease();
             }
+        }
+    }
+}
+
+/*──────────────────────── Home ────────────────────────*/
+
+// Opens one of the menus that kept their old list or grid.
+static void openCategoryMenu(int category) {
+    current_menu_index = category;
+    updateActiveSubmenu();
+    if (!active_submenu_items || active_submenu_size <= 0) {
+        return;
+    }
+    current_submenu_index = 0;
+    if (category == MENU_OTHER) {
+        other_layer = OTHER_LAYER_HOME;
+        other_menu_grid_initialized = false;
+        last_other_menu_index = -1;
+    }
+    in_sub_menu = true;
+    submenu_initialized = false;
+    displaySubmenu();
+    waitTouchRelease();
+}
+
+static void openHomeTab(int tab) {
+    switch (tab) {
+        case HOME_RADIOS:
+            openRadios();
+            break;
+        case HOME_MORE:
+            openCategoryMenu(MENU_OTHER);
+            break;
+        case HOME_TOOLS:
+            openCategoryMenu(MENU_TOOLS);
+            break;
+        case HOME_CLOCK:
+            ClockUI::run();
+            menu_initialized = false;
+            last_menu_index = -1;
+            displayMenu();
+            waitTouchRelease();
+            break;
+        case HOME_SETTINGS:
+            current_menu_index = MENU_SETTINGS;
+            handleSettingsSubmenuButtons();
+            waitTouchRelease();
+            break;
+        case HOME_ABOUT:
+            current_menu_index = MENU_ABOUT;
+            handleAboutPage();
+            waitTouchRelease();
+            break;
+    }
+}
+
+static void moveHomeTab(int delta) {
+    home_tab_index = (home_tab_index + delta + VAULT_HOME_TABS) % VAULT_HOME_TABS;
+    last_interaction_time = millis();
+    displayMenu();
+    delay(200);
+}
+
+// The tabs are two rows of three: LEFT and RIGHT step through them in reading
+// order, UP and DOWN change row.
+static void handleHomeInput() {
+    is_main_menu = false;
+
+    if (isButtonPressed(BTN_LEFT))  moveHomeTab(-1);
+    if (isButtonPressed(BTN_RIGHT)) moveHomeTab(1);
+    if (isButtonPressed(BTN_UP))    moveHomeTab(-VAULT_HOME_COLS);
+    if (isButtonPressed(BTN_DOWN))  moveHomeTab(VAULT_HOME_COLS);
+
+    if (isButtonPressed(BTN_SELECT)) {
+        last_interaction_time = millis();
+        delay(200);
+        openHomeTab(home_tab_index);
+        return;
+    }
+
+    int x, y;
+    if (feature_active || !readTouchXY(x, y)) {
+        return;
+    }
+    for (int i = 0; i < VAULT_HOME_TABS; i++) {
+        int16_t tx, ty, tw, th;
+        vaultTabRect(i, tx, ty, tw, th);
+        if (x >= tx && x < tx + tw && y >= ty && y < ty + th) {
+            home_tab_index = i;
             last_interaction_time = millis();
             displayMenu();
-            delay(200);
+            waitTouchRelease();
+            openHomeTab(i);
+            break;
         }
+    }
+}
 
-        if (isButtonPressed(BTN_RIGHT) && !is_main_menu) {
-            int row = current_menu_index % 4;
-            if (current_menu_index < 4) {
-                current_menu_index = row + 4;
-            } else if (current_menu_index == 7) {
-                current_menu_index = 0;
-            } else {
-                current_menu_index = row + 5;
-            }
-            last_interaction_time = millis();
-            displayMenu();
-            delay(200);
-        }
-
-        if (isButtonPressed(BTN_SELECT)) {
-            last_interaction_time = millis();
-            delay(200);
-
-            if (current_menu_index == 3) {
-                handleSettingsSubmenuButtons();
-            } else if (current_menu_index == 7) {
-                handleAboutPage();
-            } else {
-                updateActiveSubmenu();
-
-                if (active_submenu_items && active_submenu_size > 0) {
-                    current_submenu_index = 0;
-                    if (current_menu_index == 2) {
-                        other_layer = OTHER_LAYER_HOME;
-                        other_menu_grid_initialized = false;
-                        last_other_menu_index = -1;
-                    }
-                    in_sub_menu = true;
-                    submenu_initialized = false;
-                    displaySubmenu();
-                }
-
-                if (is_main_menu) {
-                    is_main_menu = false;
-                    displayMenu();
-                } else {
-                    is_main_menu = true;
-                }
-            }
-        }
-
-        static unsigned long lastTouchTime = 0;
-        const unsigned long touchFeedbackDelay = 100;
-
-        if (!feature_active && (millis() - lastTouchTime >= touchFeedbackDelay)) {
-            int x, y;
-            if (!readTouchXY(x, y)) { return; }
-            delay(10);
-        for (int i = 0; i < NUM_MENU_ITEMS; i++) {
-                int column = i / 4;
-                int row = i % 4;
-                int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-                int y_position = Y_START + row * Y_SPACING;
-
-                int button_x1 = x_position;
-                int button_y1 = y_position;
-                int button_x2 = x_position + 100;
-                int button_y2 = y_position + 60;
-
-                if (vaultActive()) {
-                    int16_t tx, ty, tw, th;
-                    vaultTabRect(i, tx, ty, tw, th);
-                    button_x1 = tx;
-                    button_y1 = ty;
-                    button_x2 = tx + tw - 1;
-                    button_y2 = ty + th - 1;
-                }
-
-                if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
-                    current_menu_index = i;
-                    last_interaction_time = millis();
-                    displayMenu();
-
-                    unsigned long startTime = millis();
-                    while (isTouchDownDismiss() && (millis() - startTime < touchFeedbackDelay)) {
-                        delay(10);
-                    }
-
-                    if (isTouchDownDismiss()) {
-
-                        if (current_menu_index == 3) {
-                            handleSettingsSubmenuButtons();
-                        } else if (current_menu_index == 7) {
-                            handleAboutPage();
-                        } else {
-                            updateActiveSubmenu();
-
-                            if (active_submenu_items && active_submenu_size > 0) {
-                                current_submenu_index = 0;
-                                if (current_menu_index == 2) {
-                                    other_layer = OTHER_LAYER_HOME;
-                                    other_menu_grid_initialized = false;
-                                    last_other_menu_index = -1;
-                                }
-                                in_sub_menu = true;
-                                submenu_initialized = false;
-                                displaySubmenu();
-                            } else {
-                                if (is_main_menu) {
-                                    is_main_menu = false;
-                                    displayMenu();
-                                } else {
-                                    is_main_menu = true;
-                                }
-                            }
-                        }
-                    }
-                    delay(200);
-                    break;
-                }
-            }
-        }
+void handleButtons() {
+    if (!in_sub_menu) {
+        handleHomeInput();
+        return;
+    }
+    switch (current_menu_index) {
+        case MENU_WIFI:
+        case MENU_NRF:
+        case MENU_BLUETOOTH:
+        case MENU_SUBGHZ:
+            handleRadiosInput();
+            break;
+        case MENU_OTHER:
+            handleOtherSubmenuButtons();
+            break;
+        case MENU_TOOLS:
+            handleToolsSubmenuButtons();
+            break;
+        default:
+            // Settings and About are full screens that run their own loops.
+            break;
     }
 }
 
@@ -4732,6 +3373,6 @@ void loop() {
   if (menu_initialized && !in_sub_menu && !feature_active &&
       millis() - lastHomeRefresh >= 1000) {
     lastHomeRefresh = millis();
-    vaultDrawHome(current_menu_index, last_menu_index, false);
+    vaultDrawHome(home_tab_index, last_menu_index, false);
   }
 }

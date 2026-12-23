@@ -13,6 +13,7 @@ gitignored, and the firmware uses it instead of the built-in art.
 tracked ESP32-DIV/VaultArt.h; the shipped art was made with:
     python3 tools/art2bitmap.py figure art/original/figure.png --builtin --thicken 9 --threshold 100
     python3 tools/art2bitmap.py splash art/original/splash.png --builtin
+    python3 tools/art2bitmap.py stranger art/original/stranger.png --builtin --thicken 5
 """
 
 import argparse
@@ -25,6 +26,7 @@ from PIL import Image, ImageFilter, ImageOps
 SLOTS = {
     "figure": (64, 96),
     "splash": (150, 150),
+    "stranger": (120, 180),
 }
 
 SKETCH = Path(__file__).resolve().parent.parent / "ESP32-DIV"
@@ -88,19 +90,13 @@ _ACCESSORS = """\
 #if __has_include("VaultArtUser.h")
 #include "VaultArtUser.h"
 #endif
-
-#ifdef VAULT_USER_FIGURE
-#define VAULT_FIGURE vault_user_figure
+""" + "".join(f"""
+#ifdef VAULT_USER_{slot.upper()}
+#define VAULT_{slot.upper()} vault_user_{slot}
 #else
-#define VAULT_FIGURE vault_art_figure
+#define VAULT_{slot.upper()} vault_art_{slot}
 #endif
-
-#ifdef VAULT_USER_SPLASH
-#define VAULT_SPLASH vault_user_splash
-#else
-#define VAULT_SPLASH vault_art_splash
-#endif
-"""
+""" for slot in SLOTS)
 
 
 def _slot_pattern(slot):

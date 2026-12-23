@@ -41,7 +41,12 @@ inline bool vaultActive() { return true; }
 // Segmented condition bar, pct 0..100.
 void vaultBar(int x, int y, int w, int h, uint8_t pct);
 
-// Home screen tab i (0..7): two rows of four, also the touch hit rectangle.
+// Home screen tabs: two rows of three. The labels live with the menu code.
+constexpr int VAULT_HOME_TABS = 6;
+constexpr int VAULT_HOME_COLS = 3;
+extern const char* const home_tab_labels[VAULT_HOME_TABS];
+
+// Home screen tab i, also the touch hit rectangle.
 void vaultTabRect(int i, int16_t& x, int16_t& y, int16_t& w, int16_t& h);
 
 // Home screen. full repaints everything; otherwise only the changed tabs,
@@ -58,7 +63,39 @@ void vaultDrawListRow(int y, const unsigned char* icon, const char* label, bool 
 void vaultDrawTile(int x, int y, int w, int h, const unsigned char* icon,
                    const char* label, bool selected);
 
-// Paged footer button. The icon sits before the label, or after it at the
-// right edge when iconRight is set. focused is inverted.
-void vaultDrawFooterButton(int x, int y, int w, int h, const unsigned char* icon,
-                           const char* label, bool iconRight, bool focused);
+// Full-screen loading card: the capybara stranger over a title and a status
+// line. vaultStrangerStatus() repaints only the status line.
+void vaultDrawStranger(const char* title);
+void vaultStrangerStatus(const char* text);
+
+// Full-screen prompt with one OK button; returns once it is pressed or tapped.
+// Shown before a menu that needs something set on the hardware first.
+void vaultOkGate(const char* title, const char* line1, const char* line2 = nullptr);
+
+/* Radios screen, after the Pip-Boy 3000 layout: a title line, a feature list,
+ * a figure and note for the highlighted feature, and a row of tabs along the
+ * bottom that picks the radio. The menu code owns the state; these only draw
+ * and hit-test. The layout follows the screen's current width and height. */
+constexpr int VAULT_RADIO_TABS = 4;
+
+// How many list rows fit on the screen.
+int vaultRadiosVisibleRows();
+// Clears the screen and draws the title line.
+void vaultRadiosDrawFrame(const char* title);
+// "03/11" at the right of the title line: highlighted row and row count.
+void vaultRadiosDrawCount(int position, int count);
+// Visible row slot (0 at the top). A null label blanks the slot.
+void vaultRadiosDrawRow(int slot, const char* label, bool selected);
+// Scroll thumb for count rows with row `top` first; hidden when all rows fit.
+void vaultRadiosDrawScroll(int count, int top);
+// Figure (a 16x16 icon drawn three times its size), note and OPEN button.
+void vaultRadiosDrawDetail(const unsigned char* icon, const char* note);
+// Bottom row: a back cell, then one tab per radio. active is 0..3.
+void vaultRadiosDrawTabs(const char* const* labels, int active);
+
+// Touch hit tests. Row: visible slot, or -1. Tab: 0 for back, 1..4 for a
+// radio tab, or -1. Open: the OPEN button or the figure.
+int  vaultRadiosHitRow(int x, int y);
+int  vaultRadiosHitTab(int x, int y);
+bool vaultRadiosHitOpen(int x, int y);
+
