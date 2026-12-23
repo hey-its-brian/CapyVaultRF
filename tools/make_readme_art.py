@@ -33,7 +33,7 @@ def rgb565(c):
 # Vault palettes, from VaultUI.h: bright, mid, dim.
 PALETTES = {
     "green": (0x47EA, 0x2D46, 0x1262),
-    "amber": (0xFDA8, 0xABC5, 0x49C2),
+    "amber": (0xFC20, 0xAAC0, 0x4940),
 }
 V_BG = rgb565(0x0000)
 V_ALERT = rgb565(0xF800)

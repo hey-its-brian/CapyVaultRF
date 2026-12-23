@@ -87,7 +87,7 @@ void drawRule(int selected) {
   tft.drawFastHLine((selected % TAB_COLS) * TAB_W, RULE_Y, TAB_W, V_BG);
 }
 
-// Label over a bar. warn marks a missing part: amber label and frame.
+// Label over a bar. warn marks a missing part: label and frame in warning ink.
 void drawCondition(const char* label, int x, int y, uint8_t pct, bool warn = false) {
   centredText(label, x, BAR_INK, y, warn ? V_WARN : V_MID);
   tft.fillRect(x - 2, y + 8, BAR_INK + 4, BAR_H + 4, V_BG);

@@ -15,10 +15,12 @@ struct VaultPalette {
 };
 
 // Green is the default. Amber keeps the same strength steps (about 67, 30 and
-// 14 percent of bright); its warning ink is red-orange, because the green
-// palette's amber warning would vanish into amber text.
+// 14 percent of bright). It leans orange (hue about 31 degrees) and carries no
+// blue: with blue in the mix the panel washes it out to peach. Its warning ink
+// is yellow, because a red-orange would sit too close to both the orange text
+// and the red alert.
 constexpr VaultPalette VAULT_GREEN = {0x47EA, 0x2D46, 0x1262, 0x0921, 0xFD20};
-constexpr VaultPalette VAULT_AMBER = {0xFDA8, 0xABC5, 0x49C2, 0x20C1, 0xFB00};
+constexpr VaultPalette VAULT_AMBER = {0xFC20, 0xAAC0, 0x4940, 0x20A0, 0xFEE0};
 
 // The palette in use. Starts green; vaultSetAmber() swaps it.
 extern VaultPalette g_vaultPalette;

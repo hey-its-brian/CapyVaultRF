@@ -346,7 +346,7 @@ void drawButtonRect(int x, int y, int w, int h,
   bool doubleEdge = false;
   if (vaultActive()) {
     // Square outline (double and bright for Primary), inverted while pressed,
-    // amber for Danger.
+    // warning ink for Danger.
     r = 0;
     const bool danger = (style == ButtonStyle::Danger);
     const uint16_t ink = disabled ? V_DIM : (danger ? V_WARN : V_BRIGHT);
@@ -589,7 +589,7 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
       (wardBlinkPhase != lastWardBlinkPhase) && !battCh && wifiHalf == lastWifiHalf &&
       bleHalf == lastBleHalf && tempBand == lastTempBand && sdSnap == lastSdSnap;
 
-  // Vault: black bar, one mid green ink; warnings stay amber or red.
+  // Vault: black bar, one mid phosphor ink; warnings use the warning ink or red.
   const bool vault = vaultActive();
   const uint16_t barBg    = vault ? V_BG    : UI_LABLE;
   const uint16_t frameCol = vault ? V_MID   : TFT_WHITE;
