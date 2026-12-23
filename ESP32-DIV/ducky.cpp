@@ -26,7 +26,7 @@ extern TFT_eSPI tft;
 #define FEATURE_TEXT ORANGE
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE 0xFFFF
+#define FEATURE_WHITE uiWhite()
 #endif
 
 #ifdef TFT_WHITE

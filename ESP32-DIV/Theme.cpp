@@ -1,3 +1,4 @@
+#include <TFT_eSPI.h>
 #include "shared.h"
 #include "SettingsStore.h"
 #include "VaultUI.h"

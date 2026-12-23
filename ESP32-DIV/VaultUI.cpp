@@ -12,6 +12,14 @@ bool vaultActive() {
   return settings().theme == Theme::Vault;
 }
 
+// Theme-aware colors behind the macros in ThemeColors.h. The literals are the
+// stock values, so Dark and Light are unaffected.
+uint16_t uiWhite()     { return vaultActive() ? V_BRIGHT : 0xFFFF; }
+uint16_t uiGray()      { return vaultActive() ? V_MID    : 0x8410; }
+uint16_t uiDarkGray()  { return vaultActive() ? V_DIM    : 0x4208; }
+uint16_t uiLightGray() { return vaultActive() ? V_MID    : 0xC618; }
+uint16_t uiTint(uint16_t stock) { return vaultActive() ? V_MID : stock; }
+
 void vaultBar(int x, int y, int w, int h, uint8_t pct) {
   const int SEG = 5;
   const int GAP = 1;

@@ -806,7 +806,7 @@ void drawSnrTableGx(Gfx& g, const int PW, const int PH, int yStart, int maxRows,
 
 template<typename Gfx>
 void drawPanelFrameGx(Gfx& g, int x, int y, int w, int h, uint16_t outline) {
-  g.fillRoundRect(x, y, w, h, 6, UI.bg == BG_Dark ? BLACK : UI_BG);
+  g.fillRoundRect(x, y, w, h, 6, uiIsDarkLike() ? BLACK : UI_BG);
   g.drawRoundRect(x, y, w, h, 6, outline);
 }
 
@@ -841,7 +841,7 @@ void drawModeTabsGx(Gfx& g, int x0, int x1, int x2, int colW, int y) {
     const int x = xs[i];
     const bool selected = (i == active);
     uint16_t fill =
-        selected ? UI_ACCENT : (UI.bg == BG_Dark ? DARK_GRAY : LIGHT_GRAY);
+        selected ? UI_ACCENT : (uiIsDarkLike() ? DARK_GRAY : LIGHT_GRAY);
     uint16_t fg = selected ? WHITE : UI_DIM_TEXT;
     g.fillRoundRect(x, y, colW, tabH, 5, fill);
     g.drawRoundRect(x, y, colW, tabH, 5, selected ? UI_OK : UI_LINE);
@@ -859,13 +859,13 @@ void drawFooterHintGx(Gfx& g, const int PW, const int PH, int footerH) {
     return;
   }
   const int y = PH - footerH;
-  g.fillRect(0, y, PW, footerH, UI.bg == BG_Dark ? DARK_GRAY : UI_LABLE);
+  g.fillRect(0, y, PW, footerH, uiIsDarkLike() ? DARK_GRAY : UI_LABLE);
   g.drawLine(0, y, PW, y, UI_ACCENT);
 
   g.setTextFont(1);
   g.setTextSize(1);
   g.setTextDatum(TL_DATUM);
-  g.setTextColor(UI_TEXT, UI.bg == BG_Dark ? DARK_GRAY : UI_LABLE);
+  g.setTextColor(UI_TEXT, uiIsDarkLike() ? DARK_GRAY : UI_LABLE);
 
   if (viewMode == ViewMode::ListOnly) {
     g.drawString("Touch: L/R view  center scroll", 5, y + 5);
@@ -873,7 +873,7 @@ void drawFooterHintGx(Gfx& g, const int PW, const int PH, int footerH) {
     g.drawString("Touch: edge L/R switches view", 5, y + 5);
   }
 
-  g.setTextColor(UI_DIM_TEXT, UI.bg == BG_Dark ? DARK_GRAY : UI_LABLE);
+  g.setTextColor(UI_DIM_TEXT, uiIsDarkLike() ? DARK_GRAY : UI_LABLE);
   g.drawString("SELECT or bottom tap exits", 5, y + 18);
 }
 

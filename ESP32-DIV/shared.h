@@ -4,18 +4,21 @@
 #include "BoardConfig.h"
 
 /*──────────────────── Colors ────────────────────*/
-const uint16_t GRAY = 0x8410, BLUE = 0x001F, RED = 0xF800,
-               GREEN  = 0xB721, BLACK = 0x0000, WHITE = 0xFFFF,
-               LIGHT_GRAY = 0xC618, DARK_GRAY = 0x4208;
+const uint16_t BLUE = 0x001F, RED = 0xF800,
+               GREEN  = 0xB721, BLACK = 0x0000;
+
+// Theme-aware colors: WHITE, GRAY and friends are macros over these (see
+// ThemeColors.h, included at the bottom of this file).
+bool vaultActive();
+uint16_t uiWhite();
+uint16_t uiGray();
+uint16_t uiDarkGray();
+uint16_t uiLightGray();
+uint16_t uiTint(uint16_t stock);  // blue shades: V_MID under Vault, else stock
 
 uint16_t uiUniversalColor();
 #define ORANGE uiUniversalColor()
                
-#define TFT_DARKBLUE   0x3166
-#define TFT_LIGHTBLUE  0x051F
-#define TFTWHITE       0xFFFF
-#define TFT_GRAY       0x8410
-
 #ifdef TFT_GREEN
 #undef TFT_GREEN
 #endif
@@ -849,7 +852,14 @@ uint16_t uiUniversalColor();
 // Keep UI_LABLE unchanged because it's also used for fills (e.g., status bar bg).
 static inline uint16_t uiDimTextColor() {
   // In Dark theme, UI_LABLE (L_Dark) is intentionally very dark; brighten text a bit.
-  return (UI.bg == BG_Dark) ? GRAY : UI_LABLE;
+  // Vault's UI_LABLE is nearly invisible on black, so use the mid green.
+  if (vaultActive()) return uiGray();
+  return (UI.bg == BG_Dark) ? uiGray() : UI_LABLE;
+}
+
+// Themes with a dark background.
+static inline bool uiIsDarkLike() {
+  return UI.bg == BG_Dark || vaultActive();
 }
 #ifndef UI_DIM_TEXT
 #define UI_DIM_TEXT uiDimTextColor()
@@ -861,5 +871,7 @@ extern bool feature_active;
 extern bool submenu_initialized;
 extern bool is_main_menu;
 extern bool feature_exit_requested;
+
+#include "ThemeColors.h"
 
 #endif
