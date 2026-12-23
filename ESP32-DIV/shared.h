@@ -827,7 +827,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 
 /*──────────────────── Settings / Themes ────────────────────*/
-enum class Theme : uint8_t { Dark = 0, Light = 1 };
+enum class Theme : uint8_t { Dark = 0, Light = 1, Vault = 2 };
 
 #ifndef NEOPIXEL_BRIGHT_MAX
 #define NEOPIXEL_BRIGHT_MAX 64

@@ -1711,22 +1711,24 @@ static void drawBrightness(uint8_t v, bool selected) {
   drawBrightnessWidget(v, selected);
 }
 
-static Rect rThemeDark()  {
+// Where each theme label sits when `active` is the selected theme.
+static Rect themeLabelRect(Theme which, Theme active) {
+  static const char* const plain[]  = {"Dark", "Light", "Vault"};
+  static const char* const marked[] = {"[Dark]", "[Light]", "[Vault]"};
   Rect r = rowRect(1);
-  int right = r.x + r.w - 6;
+  int x = r.x + r.w - 6;
+  const int gap = 6;
   tft.setTextFont(2);
-  int wD = (int)tft.textWidth("[Dark]");
-  int wL = (int)tft.textWidth("Light");
-  int gap = 6;
-  return makeRect(right - wD - gap - wL, r.y + 8, wD, r.h - 16);
+  for (int i = (int)Theme::Vault; ; --i) {
+    int w = (int)tft.textWidth(i == (int)active ? marked[i] : plain[i]);
+    x -= w;
+    if (i == (int)which) return makeRect(x, r.y + 8, w, r.h - 16);
+    x -= gap;
+  }
 }
-static Rect rThemeLight() {
-  Rect r = rowRect(1);
-  int right = r.x + r.w - 6;
-  tft.setTextFont(2);
-  int wL = (int)tft.textWidth("[Light]");
-  return makeRect(right - wL, r.y + 8, wL, r.h - 16);
-}
+static Rect rThemeDark()  { return themeLabelRect(Theme::Dark,  settings().theme); }
+static Rect rThemeLight() { return themeLabelRect(Theme::Light, settings().theme); }
+static Rect rThemeVault() { return themeLabelRect(Theme::Vault, settings().theme); }
 
 static void drawThemeWidget(Theme th, bool ) {
 
@@ -1734,26 +1736,25 @@ static void drawThemeWidget(Theme th, bool ) {
   wipeThemeWidgetArea();
 
   Rect r = rowRect(1);
-  int right = r.x + r.w - 6;
-  int ty    = r.y + (r.h / 2 - 6);
+  int ty = r.y + (r.h / 2 - 6);
 
   setLabelFont();
 
   const char* darkLabel  = (th == Theme::Dark)  ? "[Dark]"  : "Dark";
   const char* lightLabel = (th == Theme::Light) ? "[Light]" : "Light";
+  const char* vaultLabel = (th == Theme::Vault) ? "[Vault]" : "Vault";
 
-  int wD = (int)tft.textWidth(darkLabel);
-  int wL = (int)tft.textWidth(lightLabel);
-  int gap = 6;
-
-  int lx = right - wL;
-  int dx = lx - gap - wD;
+  int dx = themeLabelRect(Theme::Dark,  th).x;
+  int lx = themeLabelRect(Theme::Light, th).x;
+  int vx = themeLabelRect(Theme::Vault, th).x;
 
   tft.setTextColor(textStrong, UI_BG);
   tft.setCursor(dx, ty);
   tft.print(darkLabel);
   tft.setCursor(lx, ty);
   tft.print(lightLabel);
+  tft.setCursor(vx, ty);
+  tft.print(vaultLabel);
 
   tft.endWrite();
 }
@@ -2089,6 +2090,7 @@ static void handleTouch() {
   } else if (sel == 1) {
     Rect d = rThemeDark();
     Rect l = rThemeLight();
+    Rect v = rThemeVault();
     uint32_t now = millis();
     if (tx >= d.x && tx <= d.x+d.w && ty >= d.y && ty <= d.y+d.h) {
       if (now - lastToggleMs > 200) {
@@ -2098,6 +2100,11 @@ static void handleTouch() {
     } else if (tx >= l.x && tx <= l.x+l.w && ty >= l.y && ty <= l.y+l.h) {
       if (now - lastToggleMs > 200) {
         applyTheme(Theme::Light);
+        lastToggleMs = now;
+      }
+    } else if (tx >= v.x && tx <= v.x+v.w && ty >= v.y && ty <= v.y+v.h) {
+      if (now - lastToggleMs > 200) {
+        applyTheme(Theme::Vault);
         lastToggleMs = now;
       }
     }
@@ -2186,7 +2193,7 @@ void loop(){
   if (leftNow && !leftWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
     if (sel==0 && s.brightness>0)      { applyBrightness(s.brightness>8? s.brightness-8:0); }
-    else if (sel==1)                   { applyTheme(Theme::Dark); }
+    else if (sel==1 && s.theme!=Theme::Dark)  { applyTheme((Theme)((uint8_t)s.theme - 1)); }
     else if (sel==2)                   { applyAccent((s.accentColor + ACCENT_PRESET_COUNT - 1) % ACCENT_PRESET_COUNT); }
     else if (sel==3)                   { applyNeoPixel(false); }
     else if (sel==4)                   { applyAutoScan(false); }
@@ -2196,7 +2203,7 @@ void loop(){
   if ((rightNow && !rightWasDown) && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
     if (sel==0 && s.brightness<255)    { applyBrightness(s.brightness+8); }
-    else if (sel==1)                   { applyTheme(Theme::Light); }
+    else if (sel==1 && s.theme!=Theme::Vault) { applyTheme((Theme)((uint8_t)s.theme + 1)); }
     else if (sel==2)                   { applyAccent((s.accentColor + 1) % ACCENT_PRESET_COUNT); }
     else if (sel==3)                   { applyNeoPixel(true); }
     else if (sel==4)                   { applyAutoScan(true); }

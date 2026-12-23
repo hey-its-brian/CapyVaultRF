@@ -10,7 +10,7 @@
 struct AppSettings {
 
   uint8_t  brightness = BKL_LEVEL_MED;
-  Theme    theme      = Theme::Dark;
+  Theme    theme      = Theme::Vault;
   uint8_t  accentColor = 0;
 
   bool     neopixelEnabled = false;
