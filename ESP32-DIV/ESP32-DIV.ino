@@ -4728,7 +4728,7 @@ void loop() {
   // Keep the home screen readouts live: the background scanner and battery
   // change without any navigation. Unchanged values are not repainted.
   static unsigned long lastHomeRefresh = 0;
-  if (menu_initialized && !in_sub_menu && !feature_active && !isNotificationVisible() &&
+  if (menu_initialized && !in_sub_menu && !feature_active &&
       millis() - lastHomeRefresh >= 1000) {
     lastHomeRefresh = millis();
     vaultDrawHome(current_menu_index, last_menu_index, false);
