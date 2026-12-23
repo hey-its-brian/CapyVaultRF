@@ -480,6 +480,11 @@ const float R2 = 100000.0;
 
 float readBatteryVoltage()
 {
+  // Boards with no battery sense pin (CYD, V1, 32U) would otherwise read
+  // pin 255: the core logs an error per sample and stalls the UI. The failed
+  // read returned 0 anyway, so this keeps the same value.
+  if (BATTERY_ADC_PIN < 0) return 0.0f;
+
   static bool adcInitialized = false;
 
   if (!adcInitialized)
