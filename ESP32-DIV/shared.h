@@ -9,7 +9,7 @@ const uint16_t BLUE = 0x001F, RED = 0xF800,
 
 // Theme-aware colors: WHITE, GRAY and friends are macros over these (see
 // ThemeColors.h, included at the bottom of this file).
-bool vaultActive();
+#include "VaultUI.h"      // vaultActive()
 uint16_t uiWhite();
 uint16_t uiGray();
 uint16_t uiDarkGray();

@@ -8,12 +8,8 @@
 extern const char *menu_items[];
 extern bool sdCardPresent;
 
-bool vaultActive() {
-  return settings().theme == Theme::Vault;
-}
-
 // Theme-aware colors behind the macros in ThemeColors.h. The literals are the
-// stock values, so Dark and Light are unaffected.
+// stock values.
 uint16_t uiWhite()     { return vaultActive() ? V_BRIGHT : 0xFFFF; }
 uint16_t uiGray()      { return vaultActive() ? V_MID    : 0x8410; }
 uint16_t uiDarkGray()  { return vaultActive() ? V_DIM    : 0x4208; }

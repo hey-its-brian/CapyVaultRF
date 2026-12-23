@@ -147,9 +147,7 @@ bool settingsLoad() {
 
   auto& s = g_settings;
   s.brightness      = doc["brightness"]      | s.brightness;
-  const uint8_t theme = doc["theme"] | (uint8_t)s.theme;
-  s.theme           = theme > (uint8_t)Theme::Vault ? Theme::Vault : (Theme)theme;
-  s.accentColor     = accentPresetClamp(doc["accentColor"] | s.accentColor);
+  // Stored "theme" and "accentColor" are ignored: Vault is the only theme.
   s.neopixelEnabled = doc["neopixelEnabled"] | s.neopixelEnabled;
 
   s.autoWifiScan    = doc["autoWifiScan"]    | s.autoWifiScan;

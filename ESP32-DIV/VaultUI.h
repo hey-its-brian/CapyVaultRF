@@ -13,7 +13,8 @@ constexpr uint16_t V_FAINT  = 0x0921;
 constexpr uint16_t V_WARN   = 0xFD20;
 constexpr uint16_t V_ALERT  = 0xF800;
 
-bool vaultActive();
+// Vault is the only theme; inline so the compiler drops the stock branches.
+inline bool vaultActive() { return true; }
 
 // Segmented condition bar, pct 0..100.
 void vaultBar(int x, int y, int w, int h, uint8_t pct);

@@ -1656,12 +1656,10 @@ static int  sel = 0;
 static bool dirtySettings = false;
 static bool uiDirty = false;
 
-static const char* items[] = {"Brightness", "Theme", "Accent", "NeoPixel", "Auto Scan"};
+static const char* items[] = {"Brightness", "NeoPixel", "Auto Scan"};
 static const int N = sizeof(items)/sizeof(items[0]);
 
 static uint8_t  last_brightness;
-static Theme    last_theme;
-static uint8_t  last_accent;
 static bool     last_neopixel;
 static bool     last_autoScan;
 static int      last_sel;
@@ -1702,14 +1700,6 @@ static void drawCardStatic(int i, bool selected) {
 
 static void wipeBrightnessWidgetArea() {
   Rect r = rowRect(0);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
-}
-static void wipeThemeWidgetArea() {
-  Rect r = rowRect(1);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
-}
-static void wipeAccentWidgetArea() {
-  Rect r = rowRect(2);
   tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
 }
 static void wipeSwitchWidgetArea(int row) {
@@ -1764,93 +1754,6 @@ static void drawBrightness(uint8_t v, bool selected) {
   drawBrightnessWidget(v, selected);
 }
 
-// Where each theme label sits when `active` is the selected theme.
-static Rect themeLabelRect(Theme which, Theme active) {
-  static const char* const plain[]  = {"Dark", "Light", "Vault"};
-  static const char* const marked[] = {"[Dark]", "[Light]", "[Vault]"};
-  Rect r = rowRect(1);
-  int x = r.x + r.w - 6;
-  const int gap = 6;
-  tft.setTextFont(2);
-  for (int i = (int)Theme::Vault; ; --i) {
-    int w = (int)tft.textWidth(i == (int)active ? marked[i] : plain[i]);
-    x -= w;
-    if (i == (int)which) return makeRect(x, r.y + 8, w, r.h - 16);
-    x -= gap;
-  }
-}
-static Rect rThemeDark()  { return themeLabelRect(Theme::Dark,  settings().theme); }
-static Rect rThemeLight() { return themeLabelRect(Theme::Light, settings().theme); }
-static Rect rThemeVault() { return themeLabelRect(Theme::Vault, settings().theme); }
-
-static void drawThemeWidget(Theme th, bool ) {
-
-  tft.startWrite();
-  wipeThemeWidgetArea();
-
-  Rect r = rowRect(1);
-  int ty = r.y + (r.h / 2 - 6);
-
-  setLabelFont();
-
-  const char* darkLabel  = (th == Theme::Dark)  ? "[Dark]"  : "Dark";
-  const char* lightLabel = (th == Theme::Light) ? "[Light]" : "Light";
-  const char* vaultLabel = (th == Theme::Vault) ? "[Vault]" : "Vault";
-
-  int dx = themeLabelRect(Theme::Dark,  th).x;
-  int lx = themeLabelRect(Theme::Light, th).x;
-  int vx = themeLabelRect(Theme::Vault, th).x;
-
-  tft.setTextColor(textStrong, UI_BG);
-  tft.setCursor(dx, ty);
-  tft.print(darkLabel);
-  tft.setCursor(lx, ty);
-  tft.print(lightLabel);
-  tft.setCursor(vx, ty);
-  tft.print(vaultLabel);
-
-  tft.endWrite();
-}
-static void drawTheme(Theme th, bool selected) {
-  drawCardStatic(1, selected);
-  drawThemeWidget(th, selected);
-}
-
-static Rect rAccentSwatch() {
-  Rect r = rowRect(2);
-  int sw = 18;
-  int sx = r.x + r.w - sw - 6;
-  int sy = r.y + (r.h - sw) / 2;
-  return makeRect(sx, sy, sw, sw);
-}
-static void drawAccentWidget(uint8_t preset, bool ) {
-  tft.startWrite();
-  wipeAccentWidgetArea();
-
-  Rect r = rowRect(2);
-  int right = r.x + r.w - 6;
-  int ty = r.y + (r.h / 2 - 6);
-
-  setLabelFont();
-  const char* name = accentPresetName(preset);
-  int nameW = (int)tft.textWidth(name);
-  Rect sw = rAccentSwatch();
-  int nameX = sw.x - 8 - nameW;
-
-  tft.setTextColor(textStrong, UI_BG);
-  tft.setCursor(nameX, ty);
-  tft.print(name);
-
-  tft.fillRoundRect(sw.x, sw.y, sw.w, sw.h, 4, accentColor565(preset));
-  tft.drawRoundRect(sw.x, sw.y, sw.w, sw.h, 4, cardEdge);
-
-  tft.endWrite();
-}
-static void drawAccent(uint8_t preset, bool selected) {
-  drawCardStatic(2, selected);
-  drawAccentWidget(preset, selected);
-}
-
 static Rect rSwitchTrack(int row){
   Rect r = rowRect(row);
   const int w = 34;
@@ -1900,8 +1803,8 @@ static void drawSwitchRow(bool on, bool selected, int row) {
   drawSwitchWidgetRow(on, selected, row);
 }
 
-static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 3); }
-static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 4); }
+static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 1); }
+static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 2); }
 
 static Rect backRect(){
   int h = tft.height();
@@ -1963,18 +1866,14 @@ static void drawAll() {
 
   auto& s = settings();
   drawBrightness(s.brightness, sel==0);
-  drawTheme(s.theme, sel==1);
-  drawAccent(s.accentColor, sel==2);
-  drawNeoPixel(s.neopixelEnabled, sel==3);
+  drawNeoPixel(s.neopixelEnabled, sel==1);
   bool autoScan = (s.autoWifiScan || s.autoBleScan);
-  drawAutoScan(autoScan, sel==4);
+  drawAutoScan(autoScan, sel==2);
 
   drawFooter(false, false);
 
   last_sel        = sel;
   last_brightness = s.brightness;
-  last_theme      = s.theme;
-  last_accent     = s.accentColor;
   last_neopixel   = s.neopixelEnabled;
   last_autoScan     = autoScan;
   uiDirty = false;
@@ -1983,20 +1882,11 @@ static void drawAll() {
 static void redrawIfChanged() {
   auto& s = settings();
 
-  if (s.theme != last_theme || s.accentColor != last_accent) {
-    applyThemeToPalette(s.theme);
-    buildPalette();
-    drawAll();
-    return;
-  }
-
   if (sel != last_sel) {
     drawCardStatic(0, sel==0);  drawBrightnessWidget(s.brightness, sel==0);
-    drawCardStatic(1, sel==1);  drawThemeWidget(s.theme, sel==1);
-    drawCardStatic(2, sel==2);  drawAccentWidget(s.accentColor, sel==2);
-    drawCardStatic(3, sel==3);  drawSwitchWidgetRow(s.neopixelEnabled, sel==3, 3);
+    drawCardStatic(1, sel==1);  drawSwitchWidgetRow(s.neopixelEnabled, sel==1, 1);
     bool autoScan = (s.autoWifiScan || s.autoBleScan);
-    drawCardStatic(4, sel==4);  drawSwitchWidgetRow(autoScan, sel==4, 4);
+    drawCardStatic(2, sel==2);  drawSwitchWidgetRow(autoScan, sel==2, 2);
     last_sel = sel;
   } else {
     if (s.brightness != last_brightness) {
@@ -2004,17 +1894,13 @@ static void redrawIfChanged() {
       last_brightness = s.brightness;
     }
     if (s.neopixelEnabled != last_neopixel) {
-      drawSwitchWidgetRow(s.neopixelEnabled, sel==3, 3);
+      drawSwitchWidgetRow(s.neopixelEnabled, sel==1, 1);
       last_neopixel = s.neopixelEnabled;
     }
     bool autoScan = (s.autoWifiScan || s.autoBleScan);
     if (autoScan != last_autoScan) {
-      drawSwitchWidgetRow(autoScan, sel==4, 4);
+      drawSwitchWidgetRow(autoScan, sel==2, 2);
       last_autoScan = autoScan;
-    }
-    if (s.theme != last_theme) {
-      drawThemeWidget(s.theme, sel==1);
-      last_theme = s.theme;
     }
   }
 
@@ -2027,29 +1913,6 @@ static bool applyBrightness(uint8_t v){
   if (s.brightness == v) return false;
   s.brightness = v;
   ::setBrightness(v);
-  dirtySettings = true;
-  uiDirty = true;
-  lastChangeMs = millis();
-  return true;
-}
-static bool applyTheme(Theme t){
-  auto& s = settings();
-  if (s.theme == t) return false;
-  s.theme = t;
-  applyThemeToPalette(t);
-  buildPalette();
-  dirtySettings = true;
-  uiDirty = true;
-  lastChangeMs = millis();
-  return true;
-}
-static bool applyAccent(uint8_t preset){
-  auto& s = settings();
-  preset = accentPresetClamp(preset);
-  if (s.accentColor == preset) return false;
-  s.accentColor = preset;
-  applyThemeToPalette(s.theme);
-  buildPalette();
   dirtySettings = true;
   uiDirty = true;
   lastChangeMs = millis();
@@ -2079,10 +1942,8 @@ static bool applyAutoScan(bool en){
 static void handleTouch() {
   int tx, ty;
   static uint32_t lastToggleMs = 0;
-  static bool accentArmed = true;
   if (!readTouchXY(tx, ty)) {
     dragging = false;
-    accentArmed = true;
     return;
   }
 
@@ -2141,43 +2002,7 @@ static void handleTouch() {
       applyBrightness(v);
     }
   } else if (sel == 1) {
-    Rect d = rThemeDark();
-    Rect l = rThemeLight();
-    Rect v = rThemeVault();
-    uint32_t now = millis();
-    if (tx >= d.x && tx <= d.x+d.w && ty >= d.y && ty <= d.y+d.h) {
-      if (now - lastToggleMs > 200) {
-        applyTheme(Theme::Dark);
-        lastToggleMs = now;
-      }
-    } else if (tx >= l.x && tx <= l.x+l.w && ty >= l.y && ty <= l.y+l.h) {
-      if (now - lastToggleMs > 200) {
-        applyTheme(Theme::Light);
-        lastToggleMs = now;
-      }
-    } else if (tx >= v.x && tx <= v.x+v.w && ty >= v.y && ty <= v.y+v.h) {
-      if (now - lastToggleMs > 200) {
-        applyTheme(Theme::Vault);
-        lastToggleMs = now;
-      }
-    }
-  } else if (sel == 2) {
-    Rect sw = rAccentSwatch();
-    const bool onSwatch =
-        (tx >= sw.x - 80 && tx <= sw.x + sw.w && ty >= sw.y - 8 && ty <= sw.y + sw.h + 8);
-    if (onSwatch) {
-      uint32_t now = millis();
-      if (accentArmed && (now - lastToggleMs > 250)) {
-        uint8_t next = (s.accentColor + 1) % ACCENT_PRESET_COUNT;
-        applyAccent(next);
-        lastToggleMs = now;
-        accentArmed = false;
-      }
-    } else {
-      accentArmed = true;
-    }
-  } else if (sel == 3) {
-    Rect tr = rSwitchTrack(3);
+    Rect tr = rSwitchTrack(1);
     if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
       uint32_t now = millis();
       if (now - lastToggleMs > 120) {
@@ -2185,8 +2010,8 @@ static void handleTouch() {
         lastToggleMs = now;
       }
     }
-  } else if (sel == 4) {
-    Rect tr = rSwitchTrack(4);
+  } else if (sel == 2) {
+    Rect tr = rSwitchTrack(2);
     if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
       uint32_t now = millis();
       if (now - lastToggleMs > 120) {
@@ -2246,20 +2071,16 @@ void loop(){
   if (leftNow && !leftWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
     if (sel==0 && s.brightness>0)      { applyBrightness(s.brightness>8? s.brightness-8:0); }
-    else if (sel==1 && s.theme!=Theme::Dark)  { applyTheme((Theme)((uint8_t)s.theme - 1)); }
-    else if (sel==2)                   { applyAccent((s.accentColor + ACCENT_PRESET_COUNT - 1) % ACCENT_PRESET_COUNT); }
-    else if (sel==3)                   { applyNeoPixel(false); }
-    else if (sel==4)                   { applyAutoScan(false); }
+    else if (sel==1)                   { applyNeoPixel(false); }
+    else if (sel==2)                   { applyAutoScan(false); }
     changedByButtons=true;
     lastActionMs = now;
   }
   if ((rightNow && !rightWasDown) && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
     if (sel==0 && s.brightness<255)    { applyBrightness(s.brightness+8); }
-    else if (sel==1 && s.theme!=Theme::Vault) { applyTheme((Theme)((uint8_t)s.theme + 1)); }
-    else if (sel==2)                   { applyAccent((s.accentColor + 1) % ACCENT_PRESET_COUNT); }
-    else if (sel==3)                   { applyNeoPixel(true); }
-    else if (sel==4)                   { applyAutoScan(true); }
+    else if (sel==1)                   { applyNeoPixel(true); }
+    else if (sel==2)                   { applyAutoScan(true); }
     changedByButtons=true;
     lastActionMs = now;
   }
