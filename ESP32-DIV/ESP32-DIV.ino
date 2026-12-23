@@ -4,6 +4,7 @@
 #include <Wire.h>
 #include "SettingsStore.h"
 #include "Touchscreen.h"
+#include "VaultUI.h"
 #include "config.h"
 #include "ducky.h"
 #include "icon.h"
@@ -1127,6 +1128,15 @@ const uint16_t icon_colors[NUM_MENU_ITEMS] = {
     last_submenu_index = -1;
     other_menu_grid_initialized = false;
     last_other_menu_index = -1;
+
+    if (vaultActive()) {
+        vaultDrawHome(current_menu_index, last_menu_index, !menu_initialized);
+        menu_initialized = true;
+        last_menu_index = current_menu_index;
+        drawStatusBar(currentBatteryVoltage, true);
+        return;
+    }
+
     tft.setTextFont(2);
 
     if (!menu_initialized) {
@@ -4497,6 +4507,15 @@ void handleButtons() {
                 int button_y1 = y_position;
                 int button_x2 = x_position + 100;
                 int button_y2 = y_position + 60;
+
+                if (vaultActive()) {
+                    int16_t tx, ty, tw, th;
+                    vaultTabRect(i, tx, ty, tw, th);
+                    button_x1 = tx;
+                    button_y1 = ty;
+                    button_x2 = tx + tw - 1;
+                    button_y2 = ty + th - 1;
+                }
 
                 if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
                     current_menu_index = i;

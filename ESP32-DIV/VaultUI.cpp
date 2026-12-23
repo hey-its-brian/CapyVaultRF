@@ -1,7 +1,12 @@
 #include "VaultUI.h"
 #include "VaultArt.h"
 #include "SettingsStore.h"
+#include "config.h"
+#include "shared.h"
 #include "utils.h"
+
+extern const char *menu_items[];
+extern bool sdCardPresent;
 
 bool vaultActive() {
   return settings().theme == Theme::Vault;
@@ -18,4 +23,154 @@ void vaultBar(int x, int y, int w, int h, uint8_t pct) {
   for (int i = 0; i < count; ++i) {
     tft.fillRect(x + i * (SEG + GAP), y, SEG, h, i < filled ? V_BRIGHT : V_DIM);
   }
+}
+
+namespace {
+
+constexpr int TAB_COUNT = 8;
+constexpr int TAB_COLS  = 4;
+constexpr int TAB_W     = 60;
+constexpr int TAB_H     = 20;
+constexpr int TAB_Y     = 22;
+constexpr int RULE_Y    = 64;
+
+constexpr int FIGURE_X = 88;
+constexpr int FIGURE_Y = 100;
+constexpr int FIGURE_W = 64;
+constexpr int FIGURE_H = 96;
+
+constexpr int BAR_W    = 50;
+constexpr int BAR_H    = 8;
+constexpr int BAR_INK  = 47;  // width vaultBar actually paints for BAR_W
+constexpr int BAR_LEFT  = 14;
+constexpr int BAR_MID   = 97;
+constexpr int BAR_RIGHT = 179;
+
+constexpr int FOOT_Y     = 272;
+constexpr int FOOT_W     = 76;
+constexpr int FOOT_H     = 40;
+constexpr int FOOT_PWR_X = 2;
+constexpr int FOOT_VER_X = 82;
+constexpr int FOOT_SD_X  = 162;
+
+void centredText(const char* text, int x, int w, int y, uint16_t fg, uint16_t bg = V_BG) {
+  tft.setTextFont(1);
+  tft.setTextSize(1);
+  tft.setTextColor(fg, bg);
+  tft.setCursor(x + (w - tft.textWidth(text)) / 2, y);
+  tft.print(text);
+}
+
+void drawTab(int i, bool selected) {
+  int16_t x, y, w, h;
+  vaultTabRect(i, x, y, w, h);
+  const uint16_t bg = selected ? V_BRIGHT : V_BG;
+  tft.fillRect(x, y, w, h, bg);
+  centredText(menu_items[i], x, w, y + 6, selected ? V_BG : V_MID, bg);
+}
+
+void drawRule(int selected) {
+  tft.drawFastHLine(0, RULE_Y, tft.width(), V_DIM);
+  tft.drawFastHLine((selected % TAB_COLS) * TAB_W, RULE_Y, TAB_W, V_BG);
+}
+
+// Label over a bar. warn marks a missing part: amber label and frame.
+void drawCondition(const char* label, int x, int y, uint8_t pct, bool warn = false) {
+  centredText(label, x, BAR_INK, y, warn ? V_WARN : V_MID);
+  tft.fillRect(x - 2, y + 8, BAR_INK + 4, BAR_H + 4, V_BG);
+  vaultBar(x, y + 10, BAR_W, BAR_H, pct);
+  if (warn) {
+    tft.drawRect(x - 2, y + 8, BAR_INK + 4, BAR_H + 4, V_WARN);
+  }
+}
+
+void drawFooterBox(int x) {
+  tft.fillRect(x, FOOT_Y, FOOT_W, FOOT_H, V_BG);
+  tft.drawRect(x, FOOT_Y, FOOT_W, FOOT_H, V_DIM);
+}
+
+void drawFooterPower(uint8_t pct) {
+  char text[12];
+  snprintf(text, sizeof(text), "PWR %u%%", static_cast<unsigned>(pct));
+  drawFooterBox(FOOT_PWR_X);
+  centredText(text, FOOT_PWR_X, FOOT_W, FOOT_Y + 8, V_BRIGHT);
+  vaultBar(FOOT_PWR_X + 8, FOOT_Y + 23, 60, BAR_H, pct);
+}
+
+void drawFooterSd(bool present) {
+  drawFooterBox(FOOT_SD_X);
+  centredText(present ? "SD OK" : "NO SD", FOOT_SD_X, FOOT_W, FOOT_Y + 16,
+              present ? V_BRIGHT : V_WARN);
+}
+
+// Repaints only the values that changed since they were last painted.
+void drawConditionValues(bool full) {
+  static int lastPwr  = -1;
+  static int lastSd   = -1;
+  static int lastWifi = -1;
+  static int lastBle  = -1;
+
+  if (full) {
+    lastPwr = lastSd = lastWifi = lastBle = -1;
+  }
+
+  // Same formula as drawStatusBar().
+  int pwr = ::map(currentBatteryVoltage * 100, 300, 420, 0, 100);
+  pwr = constrain(pwr, 0, 100);
+  const int sd   = sdCardPresent ? 1 : 0;
+  const int wifi = constrain(WifiScan::getLastCount() * 5, 0, 100);
+  const int ble  = constrain(BleScan::getLastCount() * 5, 0, 100);
+
+  if (wifi != lastWifi) {
+    drawCondition("WIFI", BAR_MID, 72, wifi);
+    lastWifi = wifi;
+  }
+  if (ble != lastBle) {
+    drawCondition("BLE", BAR_LEFT, 116, ble);
+    lastBle = ble;
+  }
+  if (sd != lastSd) {
+    drawCondition("SD", BAR_LEFT, 164, sd ? 100 : 0, !sd);
+    drawFooterSd(sd);
+    lastSd = sd;
+  }
+  if (pwr != lastPwr) {
+    drawCondition("PWR", BAR_MID, 212, pwr);
+    drawFooterPower(pwr);
+    lastPwr = pwr;
+  }
+}
+
+}  // namespace
+
+void vaultTabRect(int i, int16_t& x, int16_t& y, int16_t& w, int16_t& h) {
+  x = (i % TAB_COLS) * TAB_W;
+  y = TAB_Y + (i / TAB_COLS) * TAB_H;
+  w = TAB_W;
+  h = TAB_H;
+}
+
+void vaultDrawHome(int selected, int lastSelected, bool full) {
+  if (full) {
+    tft.fillScreen(V_BG);
+    for (int i = 0; i < TAB_COUNT; ++i) {
+      drawTab(i, i == selected);
+    }
+    drawRule(selected);
+
+    tft.drawBitmap(FIGURE_X, FIGURE_Y, vault_art_figure, FIGURE_W, FIGURE_H, V_BRIGHT);
+    drawCondition("2.4G", BAR_RIGHT, 116, 100);
+    drawCondition("SUBG", BAR_RIGHT, 164, 100);
+
+    drawFooterBox(FOOT_VER_X);
+    centredText(ESP32DIV_VERSION, FOOT_VER_X, FOOT_W, FOOT_Y + 16, V_MID);
+  } else if (selected != lastSelected) {
+    if (lastSelected >= 0 && lastSelected < TAB_COUNT) {
+      drawTab(lastSelected, false);
+    }
+    drawTab(selected, true);
+    drawRule(selected);
+  }
+
+  drawConditionValues(full);
 }
