@@ -460,10 +460,11 @@ def banner(art, glcd):
                                        fill=color)
             x += 6 * size
 
-    tx = 440
-    text(tx, 70, "VaultRF", 18, V_BRIGHT)
-    text(tx, 232, "MULTI-BAND WIRELESS TOOLKIT", 4, V_MID)
-    text(tx, 280, "based on ESP32-DIV by CiferTech", 3, V_MID)
+    # Name and tagline, centred on the cog as one block. A glyph is 8 rows tall.
+    tx, name_size, tag_size, gap = 440, 18, 4, 18
+    ty = (bh - (8 * name_size + gap + 8 * tag_size)) // 2
+    text(tx, ty, "VaultRF", name_size, V_BRIGHT)
+    text(tx, ty + 8 * name_size + gap, "MULTI-BAND WIRELESS TOOLKIT", tag_size, V_MID)
 
     px = s.load()
     for y in range(3, bh, 4):

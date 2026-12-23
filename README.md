@@ -9,8 +9,6 @@ Radio work doesn't change much either. You listen, you find out what is talking,
 
 **VaultRF** is a handheld multi-band wireless toolkit for the ESP32. One device covers Wi-Fi, Bluetooth LE, 2.4 GHz (nRF24), sub-GHz (CC1101), infrared, RFID/NFC and GPS, driven from a 2.8" touchscreen that looks like it was pulled out of a fallout shelter.
 
-It is my fork of [ESP32-DIV](https://github.com/cifertech/ESP32-DIV) by [CiferTech](https://github.com/cifertech). The radio tools are his. The interface, the name, the art and the build setup are mine, and they are different enough that this is its own thing. If VaultRF does something you don't like, that's on me, not on him. Full credit is [at the bottom](#credits).
-
 > "With great power comes great responsibility."
 > *Spider-Man*
 
@@ -18,7 +16,6 @@ It is my fork of [ESP32-DIV](https://github.com/cifertech/ESP32-DIV) by [CiferTe
 
 ## Contents
 
-- [What's different from ESP32-DIV](#whats-different-from-esp32-div)
 - [First time? Start here](#first-time-start-here)
 - [The tools](#the-tools)
 - [Hardware](#hardware)
@@ -29,22 +26,6 @@ It is my fork of [ESP32-DIV](https://github.com/cifertech/ESP32-DIV) by [CiferTe
 - [What's in the repo](#whats-in-the-repo)
 - [License](#license)
 - [Credits](#credits)
-
-## What's different from ESP32-DIV
-
-| | ESP32-DIV | VaultRF |
-|---|---|---|
-| Look | Dark or light theme, orange accent, icon grid | One phosphor theme, green or amber, with optional CRT scanlines |
-| Home screen | Grid of category icons | Six tabs, a figure with live condition bars, and a status footer |
-| Radio menus | One list per radio | One Radios screen: tool list, figure and note, a tab per radio |
-| Extras | | A clock |
-| Art | Skull logo and skull loading animation | Original capybara art: splash, loading screens and menu icon |
-| Name on the air | `ESP32-DIV` | `VaultRF` (Bluetooth name, access points, WiGLE uploads, logs) |
-| Hardware targets | V1, V2, CYD | VaultRF v1 (the ESP32-DIV V2 board), plus my hand-wired and CYD builds |
-| Build | Arduino IDE, prebuilt binaries, web flasher | PlatformIO, from source |
-| Radio tools | The originals | The same tools, same behaviour |
-
-The short version: same engine, different dashboard.
 
 ## First time? Start here
 
@@ -149,7 +130,7 @@ If taps land in the wrong place, run **Tools > Touch Calibrate** first. It takes
 
 ## The tools
 
-These are CiferTech's tools from ESP32-DIV v1.7.2. VaultRF changes how they look, not what they do.
+Everything on the menus, one radio at a time.
 
 ### Wi-Fi
 
@@ -245,7 +226,7 @@ These are CiferTech's tools from ESP32-DIV v1.7.2. VaultRF changes how they look
 
 ### VaultRF v1
 
-This is the board the firmware is built for by default. It is the ESP32-DIV V2 hardware, unchanged: CiferTech's design. His schematics and parts lists are in [`Schematic/v1`](Schematic/v1); the Gerbers are in [ESP32-DIV](https://github.com/cifertech/ESP32-DIV), where they belong. A VaultRF board of my own is on the [to-do list](TODO.md). I call it v1 because it is the first board VaultRF supports, and the only one of the original boards I kept.
+This is the board the firmware is built for by default: the ESP32-DIV V2 board, designed by CiferTech. Schematics and parts lists are in [`Schematic/v1`](Schematic/v1), and the Gerbers are in the [ESP32-DIV repository](https://github.com/cifertech/ESP32-DIV). A VaultRF board of my own is on the [to-do list](TODO.md).
 
 It is two boards that plug together.
 
@@ -280,7 +261,7 @@ git clone https://github.com/hey-its-brian/CapyVaultRF.git
 ```
 
 ```bash
-cd VaultRF
+cd CapyVaultRF
 ```
 
 Then build and flash the target for your board:
@@ -354,15 +335,15 @@ Other things you might want to change:
 - **Loading animation and menu icon.** The cog turning around the capybara, and the small cog icon, are built from `art/original/splash.png` by `tools/make_gear_art.py`. They do not follow a personal splash image.
 - **The pictures in this README.** `tools/make_readme_art.py` redraws them from the firmware's art and layout.
 
-The shipped art is original, with sources in `art/original/`.
+The capybara art is original, with sources in `art/original/`.
 
 ## Limits, read these
 
 - **Only the CYD build has been run so far.** The VaultRF v1 and hand-wired targets compile from the same code, and the v1 target uses the board's original display and flash settings, but I have not flashed them with VaultRF yet. Treat the first flash as a test.
-- **The firmware version still reads v1.7.2.** That is the ESP32-DIV release this is based on. "VaultRF v1" is the board, not the firmware.
+- **The firmware version is inherited.** The footer reads v1.7.2, the version of the code VaultRF started from (see [Credits](#credits)). VaultRF has no version number of its own yet. "VaultRF v1" is the board, not the firmware.
 - **2.4G and SUBG on the home screen are labels, not measurements.** The other four bars are live.
 - **The clock forgets when the power goes.** There is no battery-backed clock chip on any of these boards, and no time sync yet.
-- **No firmware update from the device.** ESP32-DIV's SD card updater is still in the source but its menu entry is switched off until VaultRF has images and an update path of its own. Flash over USB for now. See the [to-do list](TODO.md).
+- **No firmware update from the device.** There is an SD card updater in the source, but its menu entry is switched off until VaultRF has release images and an update path. Flash over USB for now. See the [to-do list](TODO.md).
 - **Tool screens are portrait only.** So is everything else, for now.
 - **No battery or card-detect on some boards.** Boards without a battery divider show a full PWR bar and `PWR EXT`. Boards without a card-detect switch show `SD OK` or `SD --` depending on whether the card is mounted.
 - **Scanlines don't cover everything.** Large-digit fonts, smooth fonts and direct image pushes are drawn without them. The menus use none of those.
@@ -371,7 +352,7 @@ The shipped art is original, with sources in `art/original/`.
 ## What's in the repo
 
 ```
-ESP32-DIV/      the firmware (the folder keeps its original name)
+ESP32-DIV/      the firmware
 Libraries/      bundled TFT_eSPI and CC1101 libraries, and one display setup per board
 Schematic/v1/   VaultRF v1 schematics and parts lists
 Capy/           wiring guides and a hardware self-test for the hand-wired builds
@@ -381,24 +362,24 @@ ducky scripts/  example scripts for BLE Rubber Ducky
 Graphics/       source images for the small menu icons
 ```
 
-File and macro names inside the firmware still say `ESP32DIV`. That is on purpose. I'm not hiding where this came from.
+The firmware folder and its main sketch are called `ESP32-DIV`, and some macro names inside start with `ESP32DIV`, after the project VaultRF started from. See [Credits](#credits).
 
 ## License
 
-MIT, the same as ESP32-DIV. CiferTech's copyright notice stays in [LICENSE](LICENSE), where it belongs.
+MIT. [LICENSE](LICENSE) carries both copyright notices: CiferTech's for ESP32-DIV, and mine for VaultRF. The two libraries bundled in `Libraries/` (TFT_eSPI and SmartRC-CC1101-Driver-Lib) are other people's work and keep their own licences.
 
 ## Credits
 
 > "If I have seen further, it is by standing on the shoulders of giants."
 > *Isaac Newton*
 
-VaultRF is based on **ESP32-DIV** by **CiferTech**. Every radio tool in here, and the hardware design of the v1 board, is his work. I changed the interface, the art, the name and the build.
+VaultRF started as a fork of **ESP32-DIV** by **CiferTech**, and the VaultRF v1 board is his hardware design.
 
 - ESP32-DIV: [github.com/cifertech/ESP32-DIV](https://github.com/cifertech/ESP32-DIV)
-- ESP32-DIV wiki, with the full story and tutorials for each tool: [github.com/cifertech/ESP32-DIV/wiki](https://github.com/cifertech/ESP32-DIV/wiki)
+- ESP32-DIV wiki: [github.com/cifertech/ESP32-DIV/wiki](https://github.com/cifertech/ESP32-DIV/wiki)
 - CiferTech: [github.com/cifertech](https://github.com/cifertech) and [cifertech.net](https://cifertech.net/)
-- Support the original author: [patreon.com/cifertech](https://www.patreon.com/cifertech)
+- Support CiferTech: [patreon.com/cifertech](https://www.patreon.com/cifertech)
 
-VaultRF is not affiliated with or endorsed by CiferTech. If you want the original firmware, with its own look, prebuilt binaries and web flasher, go to his repository. If something in VaultRF is broken, open an issue [here](https://github.com/hey-its-brian/CapyVaultRF/issues), not there.
+VaultRF is a separate project, not affiliated with or endorsed by CiferTech. If something in VaultRF is broken, open an issue [here](https://github.com/hey-its-brian/CapyVaultRF/issues), not on the ESP32-DIV repository.
 
 VaultRF itself: [github.com/hey-its-brian/CapyVaultRF](https://github.com/hey-its-brian/CapyVaultRF), by [hey-its-brian](https://github.com/hey-its-brian).
