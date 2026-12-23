@@ -9,3 +9,6 @@ ESP32-DIV/VaultArtUser.h
 tools/.venv/
 __pycache__/
 .pytest_cache/
+
+# CiferTech's ESP32-DIV V2 Gerbers: kept on disk for reference, not in the repo
+PCB/
