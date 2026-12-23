@@ -1267,8 +1267,8 @@ void displayLogo(uint16_t color, int displayTime) {
   tft.setTextColor(textColor);
   tft.setTextFont(1);
 
+  // Each line is centred on its own width.
   tft.setTextSize(2);
-  // Centre the name; the credit line below starts at the same x.
   int16_t textX = (screenWidth - tft.textWidth(VAULT_PRODUCT_NAME)) / 2;
   int16_t textY = logoY + bitmapHeight + 10;
   tft.setCursor(textX, textY);
@@ -1276,12 +1276,15 @@ void displayLogo(uint16_t color, int displayTime) {
 
   tft.setTextSize(1);
   textY += 20;
-  tft.setCursor(textX, textY);
-  tft.print("by ");
-  tftPrintObf(OBF_DN, sizeof(OBF_DN));
+  tft.setCursor((screenWidth - tft.textWidth("by " VAULT_AUTHOR)) / 2, textY);
+  tft.print("by " VAULT_AUTHOR);
+
+  textY += 12;
+  tft.setCursor((screenWidth - tft.textWidth(VAULT_BASED_ON)) / 2, textY);
+  tft.print(VAULT_BASED_ON);
 
   textX = screenWidth / 2.5;
-  textY += 50;
+  textY += 38;
   tft.setCursor(textX, textY);
   // Version is intentionally NOT obfuscated.
   tft.print(ESP32DIV_VERSION);
@@ -1312,12 +1315,10 @@ void displayLogo(uint16_t color, int displayTime) {
 
   Serial.println("==================================");
   Serial.println(VAULT_PRODUCT_NAME);
-  Serial.print("Developed by: "); serialPrintObf(OBF_DN, sizeof(OBF_DN), true);
-  // Version is intentionally NOT obfuscated.
+  Serial.println("Developed by: " VAULT_AUTHOR);
   Serial.print("Version:      "); Serial.println(ESP32DIV_VERSION);
-  Serial.print("Contact:      "); serialPrintObf(OBF_EM, sizeof(OBF_EM), true);
-  Serial.print("GitHub:       "); serialPrintObf(OBF_GH, sizeof(OBF_GH), true);
-  Serial.print("Website:      "); serialPrintObf(OBF_WB, sizeof(OBF_WB), true);
+  Serial.println("GitHub:       " VAULT_GITHUB);
+  Serial.println(VAULT_BASED_ON);
   Serial.println("==================================");
 
   delay(displayTime);

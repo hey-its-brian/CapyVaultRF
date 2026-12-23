@@ -4373,16 +4373,16 @@ void handleAboutPage() {
   tft.setTextFont(1);
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(16, 60);
-  tft.print("by ");
-  tftPrintObf(OBF_DN, sizeof(OBF_DN));
-  tft.print(" - ");
+  tft.print("by " VAULT_AUTHOR " - ");
   tft.print(ESP32DIV_VERSION);
+  tft.setCursor(16, 72);
+  tft.print(VAULT_BASED_ON);
 
-  tft.drawFastHLine(12, 78, 216, UI_LINE);
+  tft.drawFastHLine(12, 88, 216, UI_LINE);
 
   const int xLabel = 16;
   const int xValue = 80;
-  int y = 96;
+  int y = 106;
   const int step = 22;
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
@@ -4395,26 +4395,10 @@ void handleAboutPage() {
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(xLabel, y);
-  tft.print("Mail");
-  tft.setTextColor(UI_TEXT, UI_BG);
-  tft.setCursor(xValue, y);
-  tftPrintObf(OBF_EM, sizeof(OBF_EM));
-  y += step;
-
-  tft.setTextColor(UI_DIM_TEXT, UI_BG);
-  tft.setCursor(xLabel, y);
   tft.print("GitHub");
   tft.setTextColor(UI_TEXT, UI_BG);
   tft.setCursor(xValue, y);
-  tftPrintObf(OBF_GH, sizeof(OBF_GH));
-  y += step;
-
-  tft.setTextColor(UI_DIM_TEXT, UI_BG);
-  tft.setCursor(xLabel, y);
-  tft.print("Web");
-  tft.setTextColor(UI_TEXT, UI_BG);
-  tft.setCursor(xValue, y);
-  tftPrintObf(OBF_WB, sizeof(OBF_WB));
+  tft.print(VAULT_GITHUB);
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(16, 300);

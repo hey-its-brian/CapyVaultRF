@@ -49,7 +49,7 @@ The image is flattened onto white, scaled to fit the slot and centred; dark pixe
 
 The shipped art is original, with sources in `art/original/`.
 
-The name on the splash, the About page and the serial banner is `VAULT_PRODUCT_NAME` in `ESP32-DIV/shared.h` ("VaultRF").
+The name and credits on the splash, the About page and the serial banner are the `VAULT_*` defines in `ESP32-DIV/shared.h`: "VaultRF", by hey-its-brian, based on ESP32-DIV by CiferTech.
 
 The loading animation (the cog turning around the capybara) and the 16x16 capybara gear menu icon replace the stock skull art. They are built from `art/original/splash.png` by `python3 tools/make_gear_art.py`, which writes `ESP32-DIV/VaultGearArt.h`. They do not follow a personal splash image.
 

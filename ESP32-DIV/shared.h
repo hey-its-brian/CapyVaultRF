@@ -79,10 +79,13 @@ uint16_t uiUniversalColor();
 #ifndef ESP32DIV_VERSION
 #define ESP32DIV_VERSION "v1.7.2"
 #endif
-// Name shown on the splash, the About page and the serial banner.
+// Name and credits shown on the splash, the About page and the serial banner.
 #ifndef VAULT_PRODUCT_NAME
 #define VAULT_PRODUCT_NAME "VaultRF"
 #endif
+#define VAULT_AUTHOR   "hey-its-brian"
+#define VAULT_GITHUB   "github.com/hey-its-brian"
+#define VAULT_BASED_ON "based on ESP32-DIV by CiferTech"
 
 
 static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }
