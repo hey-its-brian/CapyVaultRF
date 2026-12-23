@@ -481,7 +481,7 @@ const float R2 = 100000.0;
 
 float readBatteryVoltage()
 {
-  // Boards with no battery sense pin (CYD, V1, 32U) would otherwise read
+  // Boards with no battery sense pin (CYD, 32U) would otherwise read
   // pin 255: the core logs an error per sample and stalls the UI. The failed
   // read returned 0 anyway, so this keeps the same value.
   if (BATTERY_ADC_PIN < 0) return 0.0f;
@@ -939,8 +939,8 @@ void sdSpiInit() {
 #if TOUCH_SHARES_TFT_SPI
   s_sdSpi.begin(SD_SCLK, SD_MISO, SD_MOSI, SD_CS);
 #else
-  // On ESP32-S3 (v2), RFID bitbang remaps these pins — reset before reclaim.
-  // On classic ESP32 (v1), SD often shares SPI with TFT_eSPI; gpio_reset_pin
+  // On ESP32-S3, RFID bitbang remaps these pins: reset before reclaim.
+  // On classic ESP32, SD often shares SPI with TFT_eSPI; gpio_reset_pin
   // after tft.init() can WDT/reboot during boot SD mount.
 #if BOARD_HAS_ESP32S3
   gpio_reset_pin((gpio_num_t)SD_SCLK);
@@ -1052,7 +1052,7 @@ static bool sdTryBeginOrder() {
 }
 
 /** Soft remount: keep current SPI pinmux. Safe while CC1101/nRF24 still need the bus
- *  (same SCK/MISO/MOSI as SD on DIV V2). Only raises other chip-selects and remounts FatFS. */
+ *  (same SCK/MISO/MOSI as SD on VaultRF v1). Only raises other chip-selects and remounts FatFS. */
 static bool sdRemountSoft() {
   sdReleaseOtherChipSelects();
 
@@ -1166,7 +1166,7 @@ void reclaimSharedSpiBus() {
   gpio_reset_pin((gpio_num_t)SD_MISO);
   gpio_reset_pin((gpio_num_t)SD_MOSI);
 #endif
-  // PN532 software-SPI may have bitbanged these (on DIV V2 MOSI/MISO are
+  // PN532 software-SPI may have bitbanged these (on VaultRF v1 MOSI/MISO are
   // swapped vs SD/CC1101). Reset them even when they overlap SD pins.
 #if defined(PN532_SCK)
   gpio_reset_pin((gpio_num_t)PN532_SCK);
@@ -1195,7 +1195,7 @@ void reclaimSharedSpiBus() {
 #endif // BOARD_HAS_ESP32S3
 #if defined(SD_SCLK) && defined(SD_MISO) && defined(SD_MOSI) && defined(SD_CS)
 #if defined(CC1101_SCK) && defined(CC1101_MISO) && defined(CC1101_MOSI) && defined(CC1101_CS)
-  // Prefer CC1101 CS as SPI SS — same data pins as SD on DIV V2, but matches
+  // Prefer CC1101 CS as SPI SS: same data pins as SD on VaultRF v1, but matches
   // what ELECHOUSE SpiStart() will bind on the next Init().
   SPI.begin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
 #else

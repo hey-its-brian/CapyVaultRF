@@ -1,4 +1,4 @@
-# ESP32-DIV Capy Edition: wiring (ESP32-WROOM-32U)
+# VaultRF Capy build: wiring (ESP32-WROOM-32U)
 
 Hand-wired build on an ESP32-WROOM-32U DevKit (30-pin or 38-pin).
 
@@ -14,7 +14,7 @@ Firmware side of this table: [BoardCapy.h](../ESP32-DIV/BoardCapy.h) and [User_S
 
 ## Why this map
 
-The stock V1 firmware expects one shield at a time, so its nRF24 and CC1101 pins overlap. With all four radios fitted at once, every chip select needs its own GPIO. Adding the three expansion modules on top uses every usable pin on the module:
+Upstream's ESP32-DIV V1 board (not supported by VaultRF) expects one shield at a time, so its nRF24 and CC1101 pins overlap. With all four radios fitted at once, every chip select needs its own GPIO. Adding the three expansion modules on top uses every usable pin on the module:
 
 | | Available | Used |
 |---|---|---|
@@ -118,8 +118,6 @@ pio run -e capy_esp32u -t upload
 ```bash
 pio device monitor
 ```
-
-Arduino IDE instead: select the `BOARD_CAPY` line in `ESP32-DIV/BoardConfig.h` (the default there is the S3 build), copy `Libraries/User_Setup_capy.h` over `TFT_eSPI/User_Setup.h`, and use ESP32 core 2.0.x with the patched `platform.txt` from `Libraries/`.
 
 ## Self-test firmware
 

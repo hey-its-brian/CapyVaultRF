@@ -97,14 +97,14 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 /*──────────────────── Board Selection ────────────────────*/
 // Default is selected in BoardConfig.h. You can also pass a BOARD_* define
 // from your build flags to target a board without editing source.
-#if !defined(BOARD_ESP32_DIV_V2) && !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1) && \
+#if !defined(BOARD_VAULTRF_V1) && !defined(BOARD_CYD) && \
     !defined(BOARD_CAPY) && !defined(BOARD_CAPY_S3)
-#define BOARD_ESP32_DIV_V2
+#define BOARD_VAULTRF_V1
 #endif
 
-#if (defined(BOARD_ESP32_DIV_V2) + defined(BOARD_CYD) + defined(BOARD_ESP32_DIV_V1) + \
+#if (defined(BOARD_VAULTRF_V1) + defined(BOARD_CYD) + \
      defined(BOARD_CAPY) + defined(BOARD_CAPY_S3)) > 1
-#error "Select only one board: BOARD_ESP32_DIV_V2, BOARD_ESP32_DIV_V1, BOARD_CYD, BOARD_CAPY, or BOARD_CAPY_S3"
+#error "Select only one board: BOARD_VAULTRF_V1, BOARD_CYD, BOARD_CAPY, or BOARD_CAPY_S3"
 #endif
 
 #if defined(BOARD_CAPY_S3)
@@ -141,19 +141,9 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef BOARD_HAS_ESP32S3
 #define BOARD_HAS_ESP32S3 0
 #endif
-#elif defined(BOARD_ESP32_DIV_V1)
+#elif defined(BOARD_VAULTRF_V1)
 #ifndef ESP32DIV_BOARD_NAME
-#define ESP32DIV_BOARD_NAME "ESP32-DIV V1 ESP32U"
-#endif
-#ifndef HAS_PCF8574_BUTTONS
-#define HAS_PCF8574_BUTTONS 1
-#endif
-#ifndef BOARD_HAS_ESP32S3
-#define BOARD_HAS_ESP32S3 0
-#endif
-#elif defined(BOARD_ESP32_DIV_V2)
-#ifndef ESP32DIV_BOARD_NAME
-#define ESP32DIV_BOARD_NAME "ESP32-DIV V2"
+#define ESP32DIV_BOARD_NAME "VaultRF v1"
 #endif
 #ifndef HAS_PCF8574_BUTTONS
 #define HAS_PCF8574_BUTTONS 1
@@ -162,7 +152,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #define BOARD_HAS_ESP32S3 1
 #endif
 #else
-#error "Unknown board: define BOARD_ESP32_DIV_V2, BOARD_ESP32_DIV_V1, BOARD_CYD, BOARD_CAPY, or BOARD_CAPY_S3"
+#error "Unknown board: define BOARD_VAULTRF_V1, BOARD_CYD, BOARD_CAPY, or BOARD_CAPY_S3"
 #endif
 
 /* Physical buttons wired straight to GPIOs (BTN_GPIO_* in the board header),
@@ -171,7 +161,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #define HAS_GPIO_BUTTONS 0
 #endif
 
-/* v1 ESP32 has less internal DRAM for static buffers; v2/S3 keeps full sizes. */
+/* Classic ESP32 has less internal DRAM for static buffers; the ESP32-S3 keeps full sizes. */
 #if BOARD_HAS_ESP32S3
 #define ESP32DIV_FFT_SAMPLES       256
 #define ESP32DIV_FFT_PALETTE_SIZE  128
@@ -223,23 +213,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef TOUCH_Y_MAX
 #define TOUCH_Y_MAX 3800
 #endif
-#elif defined(BOARD_ESP32_DIV_V1)
-#ifndef TOUCH_PROFILE_ID
-#define TOUCH_PROFILE_ID "ESP32_DIV_V1"
-#endif
-#ifndef TOUCH_X_MIN
-#define TOUCH_X_MIN 300
-#endif
-#ifndef TOUCH_X_MAX
-#define TOUCH_X_MAX 3800
-#endif
-#ifndef TOUCH_Y_MIN
-#define TOUCH_Y_MIN 300
-#endif
-#ifndef TOUCH_Y_MAX
-#define TOUCH_Y_MAX 3800
-#endif
-#elif defined(BOARD_ESP32_DIV_V2)
+#elif defined(BOARD_VAULTRF_V1)
 #ifndef TOUCH_PROFILE_ID
 #define TOUCH_PROFILE_ID "ESP32_DIV_V2"
 #endif
@@ -274,7 +248,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 
 #ifndef TFT_ROTATION
-#if defined(BOARD_CYD) || defined(BOARD_ESP32_DIV_V1)
+#if defined(BOARD_CYD)
 #define TFT_ROTATION 0
 #else
 #define TFT_ROTATION 2
@@ -312,19 +286,11 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #define PCF8574_ADDR_MIN 0x20
 #define PCF8574_ADDR_MAX 0x27
-#if defined(BOARD_ESP32_DIV_V1)
-#define BTN_UP       6
-#define BTN_DOWN     3
-#define BTN_LEFT     4
-#define BTN_RIGHT    5
-#define BTN_SELECT   7
-#else
 #define BTN_UP       7
 #define BTN_DOWN     5
 #define BTN_LEFT     3
 #define BTN_RIGHT    4
 #define BTN_SELECT   6
-#endif
 
 /* Buzzer */
 #ifndef BUZZER_PIN
@@ -336,8 +302,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef BACKLIGHT_PIN
 #if defined(BOARD_CYD)
 #define BACKLIGHT_PIN   21
-#elif defined(BOARD_ESP32_DIV_V1)
-#define BACKLIGHT_PIN   32
 #else
 #define BACKLIGHT_PIN   7
 #endif
@@ -350,16 +314,12 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef XPT2046_CS
 #if defined(BOARD_CYD)
 #define XPT2046_CS   33
-#elif defined(BOARD_ESP32_DIV_V1)
-#define XPT2046_CS   33
 #else
 #define XPT2046_CS   18
 #endif
 #endif
 #ifndef XPT2046_MOSI
 #if defined(BOARD_CYD)
-#define XPT2046_MOSI 32
-#elif defined(BOARD_ESP32_DIV_V1)
 #define XPT2046_MOSI 32
 #else
 #define XPT2046_MOSI 35
@@ -368,16 +328,12 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef XPT2046_MISO
 #if defined(BOARD_CYD)
 #define XPT2046_MISO 39
-#elif defined(BOARD_ESP32_DIV_V1)
-#define XPT2046_MISO 35
 #else
 #define XPT2046_MISO 37
 #endif
 #endif
 #ifndef XPT2046_CLK
 #if defined(BOARD_CYD)
-#define XPT2046_CLK  25
-#elif defined(BOARD_ESP32_DIV_V1)
 #define XPT2046_CLK  25
 #else
 #define XPT2046_CLK  36
@@ -386,8 +342,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef XPT2046_IRQ
 #if defined(BOARD_CYD)
 #define XPT2046_IRQ  36
-#elif defined(BOARD_ESP32_DIV_V1)
-#define XPT2046_IRQ  34
 #else
 #define XPT2046_IRQ  255
 #endif
@@ -397,16 +351,12 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef SD_CS
 #if defined(BOARD_CYD)
 #define SD_CS    5
-#elif defined(BOARD_ESP32_DIV_V1)
-#define SD_CS    5
 #else
 #define SD_CS    10
 #endif
 #endif
 #ifndef SD_MOSI
 #if defined(BOARD_CYD)
-#define SD_MOSI  23
-#elif defined(BOARD_ESP32_DIV_V1)
 #define SD_MOSI  23
 #else
 #define SD_MOSI  11
@@ -415,8 +365,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef SD_MISO
 #if defined(BOARD_CYD)
 #define SD_MISO  19
-#elif defined(BOARD_ESP32_DIV_V1)
-#define SD_MISO  19
 #else
 #define SD_MISO  13
 #endif
@@ -424,13 +372,11 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef SD_SCLK
 #if defined(BOARD_CYD)
 #define SD_SCLK  18
-#elif defined(BOARD_ESP32_DIV_V1)
-#define SD_SCLK  18
 #else
 #define SD_SCLK  12
 #endif
 #endif
-#if !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1) && !defined(BOARD_CAPY) && \
+#if !defined(BOARD_CYD) && !defined(BOARD_CAPY) && \
     !defined(BOARD_CAPY_S3) && !defined(SD_CD)
 #define SD_CD    38
 #endif
@@ -474,8 +420,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef RX_PIN
 #if defined(BOARD_CYD)
 #define RX_PIN 35
-#elif defined(BOARD_ESP32_DIV_V1)
-#define RX_PIN 16
 #else
 #define RX_PIN 6
 #endif
@@ -483,8 +427,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef TX_PIN
 #if defined(BOARD_CYD)
 #define TX_PIN 22
-#elif defined(BOARD_ESP32_DIV_V1)
-#define TX_PIN 26
 #else
 #define TX_PIN 3
 #endif
@@ -494,8 +436,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef GPS_UART_RX
 #if defined(BOARD_CYD)
 #define GPS_UART_RX 35
-#elif defined(BOARD_ESP32_DIV_V1)
-#define GPS_UART_RX 3
 #else
 #define GPS_UART_RX 5
 #endif
@@ -503,8 +443,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef GPS_UART_TX
 #if defined(BOARD_CYD)
 #define GPS_UART_TX 22
-#elif defined(BOARD_ESP32_DIV_V1)
-#define GPS_UART_TX 1
 #else
 #define GPS_UART_TX 6
 #endif
@@ -514,16 +452,12 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CC1101_SCK
 #if defined(BOARD_CYD)
 #define CC1101_SCK  18
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CC1101_SCK  18
 #else
 #define CC1101_SCK  12
 #endif
 #endif
 #ifndef CC1101_MISO
 #if defined(BOARD_CYD)
-#define CC1101_MISO 19
-#elif defined(BOARD_ESP32_DIV_V1)
 #define CC1101_MISO 19
 #else
 #define CC1101_MISO 13
@@ -532,16 +466,12 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CC1101_MOSI
 #if defined(BOARD_CYD)
 #define CC1101_MOSI 23
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CC1101_MOSI 23
 #else
 #define CC1101_MOSI 11
 #endif
 #endif
 #ifndef CC1101_CS
 #if defined(BOARD_CYD)
-#define CC1101_CS   27
-#elif defined(BOARD_ESP32_DIV_V1)
 #define CC1101_CS   27
 #else
 #define CC1101_CS   5
@@ -553,8 +483,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef SUBGHZ_RX_PIN
 #if defined(BOARD_CYD)
 #define SUBGHZ_RX_PIN 35
-#elif defined(BOARD_ESP32_DIV_V1)
-#define SUBGHZ_RX_PIN 16
 #else
 #define SUBGHZ_RX_PIN 3
 #endif
@@ -562,8 +490,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef SUBGHZ_TX_PIN
 #if defined(BOARD_CYD)
 #define SUBGHZ_TX_PIN 22
-#elif defined(BOARD_ESP32_DIV_V1)
-#define SUBGHZ_TX_PIN 26
 #else
 #define SUBGHZ_TX_PIN 6
 #endif
@@ -587,8 +513,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CE_PIN_1
 #if defined(BOARD_CYD)
 #define CE_PIN_1  16
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CE_PIN_1  4
 #else
 #define CE_PIN_1  15
 #endif
@@ -596,8 +520,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CSN_PIN_1
 #if defined(BOARD_CYD)
 #define CSN_PIN_1 17
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CSN_PIN_1 5
 #else
 #define CSN_PIN_1 4
 #endif
@@ -605,16 +527,12 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CE_PIN_2
 #if defined(BOARD_CYD)
 #define CE_PIN_2  22
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CE_PIN_2  26
 #else
 #define CE_PIN_2  47
 #endif
 #endif
 #ifndef CSN_PIN_2
 #if defined(BOARD_CYD)
-#define CSN_PIN_2 27
-#elif defined(BOARD_ESP32_DIV_V1)
 #define CSN_PIN_2 27
 #else
 #define CSN_PIN_2 48
@@ -623,8 +541,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CE_PIN_3
 #if defined(BOARD_CYD)
 #define CE_PIN_3  4
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CE_PIN_3  16
 #else
 #define CE_PIN_3  14
 #endif
@@ -632,8 +548,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef CSN_PIN_3
 #if defined(BOARD_CYD)
 #define CSN_PIN_3 25
-#elif defined(BOARD_ESP32_DIV_V1)
-#define CSN_PIN_3 17
 #else
 #define CSN_PIN_3 21
 #endif
@@ -646,7 +560,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef NRF24_SCAN_CSN
 #define NRF24_SCAN_CSN CSN_PIN_3
 #endif
-/* Shared SPI pinout for those nRF features (must match board SD/CC1101 bus on v1). */
+/* Shared SPI pinout for those nRF features (must match board SD/CC1101 bus on classic ESP32 boards). */
 #if BOARD_HAS_ESP32S3
 #ifndef NRF24_SPI_SCK
 #define NRF24_SPI_SCK  12
@@ -682,8 +596,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef IR_RX_PIN
 #if defined(BOARD_CYD)
 #define IR_RX_PIN 35
-#elif defined(BOARD_ESP32_DIV_V1)
-#define IR_RX_PIN 4
 #else
 #define IR_RX_PIN 21
 #endif
@@ -691,8 +603,6 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef IR_TX_PIN
 #if defined(BOARD_CYD)
 #define IR_TX_PIN 4
-#elif defined(BOARD_ESP32_DIV_V1)
-#define IR_TX_PIN 5
 #else
 #define IR_TX_PIN 14
 #endif
@@ -750,9 +660,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 
 /*──────────────────── Battery ────────────────────*/
 #ifndef BATTERY_ADC_PIN
-#if defined(BOARD_ESP32_DIV_V1)
-#define BATTERY_ADC_PIN 36
-#elif defined(BOARD_CYD)
+#if   defined(BOARD_CYD)
 #define BATTERY_ADC_PIN -1
 #else
 #define BATTERY_ADC_PIN -1

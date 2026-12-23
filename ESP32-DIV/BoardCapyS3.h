@@ -1,15 +1,15 @@
 #pragma once
 
-/* ESP32-DIV Capy Edition on an ESP32-S3-DevKitC-1 style board (N16R8).
+/* VaultRF Capy build on an ESP32-S3-DevKitC-1 style board (N16R8).
  *
  *   Fitted now:  ILI9341 2.8"/3.2" SPI TFT (240x320) with XPT2046 touch + SD
  *                3x nRF24L01(+), 1x CC1101, 5 buttons (optional)
  *   Reserved:    IR receiver + IR LED, GPS (RX only), PN532 RFID/NFC
  *
- * Why not the stock V2 map: V2 puts the display on GPIO 35/36/37, which an
- * N16R8 module uses internally for its octal PSRAM, and several V2 pins
+ * Why not the VaultRF v1 board map: that board puts the display on GPIO 35/36/37, which an
+ * N16R8 module uses internally for its octal PSRAM, and several of its pins
  * double up (IR on nRF24 #3, GPS and RFID on the CC1101 chip select).
- * This map keeps the V2 pins that are free of conflicts and moves the rest,
+ * This map keeps the VaultRF v1 pins that are free of conflicts and moves the rest,
  * so everything can be fitted at the same time.
  *
  * Pins deliberately left alone: 0 (BOOT), 19/20 (native USB), 43/44 (UART
@@ -57,7 +57,7 @@
 #define TOUCH_Y_MAX 3800
 #endif
 
-/* ---------------- SD card (FSPI, same pins as V2) ---------------- */
+/* ---------------- SD card (FSPI, same pins as VaultRF v1) ---------------- */
 #define SD_SCLK   12
 #define SD_MISO   13
 #define SD_MOSI   11

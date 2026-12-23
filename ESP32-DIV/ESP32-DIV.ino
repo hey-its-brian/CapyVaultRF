@@ -4656,9 +4656,9 @@ void setup() {
 #if BOARD_HAS_ESP32S3
   settingsLoad();
 #else
-  // Avoid SD mount via settingsLoad on v1 (same crash as step 3).
+  // Avoid SD mount via settingsLoad on classic ESP32 (same crash as step 3).
   settingsApplyBoardTouchDefaults();
-  Serial.println("[boot] settings defaults (v1, SD deferred)");
+  Serial.println("[boot] settings defaults (classic ESP32, SD deferred)");
 #endif
   tft.setScanlines(settings().scanlines);
   applyThemeToPalette(settings().theme);
@@ -4679,7 +4679,7 @@ void setup() {
   ensureBleStackReady();
 #else
   // Classic ESP32: defer NimBLE; also skip boot-time WiFi scan task (heap/WDT).
-  Serial.println("[boot] BLE/WiFi-bg deferred (v1)");
+  Serial.println("[boot] BLE/WiFi-bg deferred (classic ESP32)");
 #endif
 
 #if FEATURE_BLE_DUCKY

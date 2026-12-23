@@ -47,7 +47,7 @@ void requestStatusBarRedraw();
 /** Init NimBLE once (releases unused Classic BT RAM first). Safe to call repeatedly. */
 bool ensureBleStackReady();
 
-/** Allow another SD mount attempt (clears v1 boot "gave up" latch). */
+/** Allow another SD mount attempt (clears the classic ESP32 boot "gave up" latch). */
 void sdRetryMount();
 
 extern bool feature_exit_requested;

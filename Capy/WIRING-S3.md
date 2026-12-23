@@ -1,4 +1,4 @@
-# ESP32-DIV Capy Edition: wiring (ESP32-S3 N16R8)
+# VaultRF Capy build: wiring (ESP32-S3 N16R8)
 
 Hand-wired build on an ESP32-S3-DevKitC-1 style board with an N16R8 module and two USB-C ports.
 
@@ -16,12 +16,12 @@ The ESP32-WROOM-32U version of this build is in [WIRING-ESP32U.md](WIRING-ESP32U
 > [!WARNING]
 > Clone boards do not all use the same pin order. Wire by the GPIO number printed next to each pin, not by its position in the diagram.
 
-## Why not the stock V2 map
+## Why not the VaultRF v1 board map
 
-- V2 puts the display on GPIO 35, 36 and 37. An N16R8 module uses those three internally for its PSRAM, so they are not available.
-- Several V2 pins double up: IR shares pins with nRF24 #3, and GPS and RFID both land on the CC1101 chip select. That is fine on the V2 PCB with its plug-in shields, but not when everything is fitted at once.
+- The VaultRF v1 board puts the display on GPIO 35, 36 and 37. An N16R8 module uses those three internally for its PSRAM, so they are not available.
+- Several of its pins double up: IR shares pins with nRF24 #3, and GPS and RFID both land on the CC1101 chip select. That is fine on that PCB with its plug-in shield, but not when everything is fitted at once.
 
-This map keeps the V2 pins that have no conflict (SD, the radio bus, nRF24 #1, most of the CC1101, the display's CS and DC) and moves the rest.
+This map keeps the VaultRF v1 pins that have no conflict (SD, the radio bus, nRF24 #1, most of the CC1101, the display's CS and DC) and moves the rest.
 
 | | Available | Used |
 |---|---|---|
@@ -121,7 +121,7 @@ Three nRF24s, a CC1101 and the backlight can draw more than the board's 3.3 V re
 Plug into the USB-C port marked UART or COM (the one behind the USB-serial chip), not the one marked USB.
 
 ```bash
-pio run -t upload
+pio run -e capy_s3 -t upload
 ```
 
 ```bash
@@ -129,8 +129,6 @@ pio device monitor
 ```
 
 If the upload cannot connect, hold BOOT, tap RST, release BOOT, and run it again.
-
-Arduino IDE instead: select the `BOARD_CAPY_S3` line in `ESP32-DIV/BoardConfig.h` (already the default in this fork), copy `Libraries/User_Setup_capy_s3.h` over `TFT_eSPI/User_Setup.h`, and use ESP32 core 2.0.x with the patched `platform.txt` from `Libraries/`.
 
 ## Self-test firmware
 

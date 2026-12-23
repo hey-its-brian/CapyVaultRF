@@ -4987,7 +4987,7 @@ void exit() {
   powerDown();  // clear PWR_UP in CONFIG
   digitalWrite(CSN, HIGH);
 
-  // Scanner remaps SPI (SCK/MISO swapped vs SD on DIV V2). Remount SD on the
+  // Scanner remaps SPI (SCK/MISO swapped vs SD on VaultRF v1). Remount SD on the
   // default shared bus so later features see a working card.
   restoreSdAfterSharedSpi();
 }

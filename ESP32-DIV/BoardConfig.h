@@ -2,15 +2,14 @@
 
 // Select the hardware target by uncommenting exactly one line.
 // You can also pass -DBOARD_xxx from your build flags instead; a build flag
-// wins over the line below. This fork defaults to the Capy Edition S3 wiring.
+// wins over the line below. platformio.ini passes one for every environment.
 
-#if !defined(BOARD_CAPY_S3) && !defined(BOARD_CAPY) && !defined(BOARD_CYD) && \
-    !defined(BOARD_ESP32_DIV_V1) && !defined(BOARD_ESP32_DIV_V2)
-#define BOARD_CAPY_S3            // ESP32-S3 DevKitC-1 (N16R8), hand wired
+#if !defined(BOARD_VAULTRF_V1) && !defined(BOARD_CAPY_S3) && !defined(BOARD_CAPY) && \
+    !defined(BOARD_CYD)
+#define BOARD_VAULTRF_V1         // VaultRF v1 board (ESP32-S3, the ESP32-DIV v2 hardware)
+// #define BOARD_CAPY_S3         // ESP32-S3 DevKitC-1 (N16R8), hand wired
 // #define BOARD_CAPY            // ESP32-WROOM-32U DevKit, hand wired
-// #define BOARD_CYD
-// #define BOARD_ESP32_DIV_V1
-// #define BOARD_ESP32_DIV_V2
+// #define BOARD_CYD             // 2.8" CYD (ESP32-2432S028R)
 #endif
 
 // Set to 0 to hide the on-screen touch nav bar (5 footer buttons).

@@ -1,13 +1,14 @@
 #pragma once
 
-/* ESP32-DIV Capy Edition: hand-wired ESP32-WROOM-32U DevKit build.
+/* VaultRF Capy build: hand-wired ESP32-WROOM-32U DevKit build.
  *
  *   Fitted now:  ILI9341 2.8"/3.2" SPI TFT (240x320) with XPT2046 touch + SD
  *                3x nRF24L01(+), 1x CC1101
  *   Reserved:    IR receiver + IR LED, GPS (RX only), PN532 RFID/NFC
  *
- * The stock V1 pin map assumes swappable shields, so its nRF24 and CC1101
- * pins overlap (26/27/16) and nRF24 #1 CSN lands on the SD chip select (5).
+ * Upstream's ESP32-DIV V1 pin map (a board VaultRF does not support) assumes
+ * swappable shields, so its nRF24 and CC1101 pins overlap (26/27/16) and
+ * nRF24 #1 CSN lands on the SD chip select (5).
  * This map gives every chip select its own GPIO so all four radios, the SD
  * card and the three expansion modules can be fitted at the same time.
  *

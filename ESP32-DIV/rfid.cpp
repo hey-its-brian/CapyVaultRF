@@ -42,7 +42,7 @@ enum class RfidUiEvt { None, Back, Primary };
 
 static void rfidAttachBus() {
   // Adafruit_PN532 is constructed for software SPI (bitbang). Do NOT call
-  // SPI.begin(PN532_*) here: on DIV V2 the PN532 MOSI/MISO pins are swapped
+  // SPI.begin(PN532_*) here: on VaultRF v1 the PN532 MOSI/MISO pins are swapped
   // vs the SD/CC1101 bus, and remapping hardware SPI that way leaves the SD
   // card dead until something else (e.g. SubGHz) re-inits the bus correctly.
   if (s_hwOk) {

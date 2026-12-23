@@ -1,4 +1,4 @@
-// Capy Edition hardware self-test.
+// Capy build hardware self-test.
 //
 // Checks, in this order: each wire (shorts, unpowered modules), the radio bus, the touch chip, each
 // nRF24 (SPI, then a radio-to-radio link), the CC1101 (SPI, oscillator, both

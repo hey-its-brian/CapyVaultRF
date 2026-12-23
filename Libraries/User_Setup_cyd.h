@@ -1,9 +1,9 @@
-// TFT_eSPI setup for the 2.8" CYD (ESP32-2432S028R, USB-C variant).
+// TFT_eSPI setup for the 2.8" CYD (ESP32-2432S028R, the two-USB variant).
 //
 // PlatformIO: nothing to do, the cyd env force-includes this file.
 // Values match the setup used by the earlier ESP32-DIV-CYD build.
 
-#define USER_SETUP_INFO "ESP32-DIV CYD"
+#define USER_SETUP_INFO "VaultRF CYD"
 
 // ---- Panel driver ----
 // USB-C CYDs need the alternative ILI9341 init with inversion on.

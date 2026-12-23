@@ -1,11 +1,10 @@
-// TFT_eSPI setup for the ESP32-DIV Capy Edition on an ESP32-S3 DevKitC-1 (N16R8).
+// TFT_eSPI setup for the VaultRF Capy build on an ESP32-S3 DevKitC-1 (N16R8).
 //
 // PlatformIO: nothing to do, the capy_s3 env force-includes this file.
-// Arduino IDE: copy this file over TFT_eSPI/User_Setup.h.
 //
 // Pins must match ESP32-DIV/BoardCapyS3.h and Capy/WIRING-S3.md.
 
-#define USER_SETUP_INFO "ESP32-DIV Capy S3"
+#define USER_SETUP_INFO "VaultRF Capy S3"
 
 // ---- Panel driver: pick ONE ----
 // Red 2.8" and 3.2" 240x320 SPI touch modules are almost always ILI9341.

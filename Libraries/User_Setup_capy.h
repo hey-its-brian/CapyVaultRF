@@ -1,11 +1,10 @@
-// TFT_eSPI setup for the ESP32-DIV Capy Edition (hand-wired ESP32-WROOM-32U).
+// TFT_eSPI setup for the VaultRF Capy build (hand-wired ESP32-WROOM-32U).
 //
 // PlatformIO: nothing to do, the capy_esp32u env force-includes this file.
-// Arduino IDE: copy this file over TFT_eSPI/User_Setup.h.
 //
 // Pins must match ESP32-DIV/BoardCapy.h and Capy/WIRING-ESP32U.md.
 
-#define USER_SETUP_INFO "ESP32-DIV Capy"
+#define USER_SETUP_INFO "VaultRF Capy"
 
 // ---- Panel driver: pick ONE ----
 // Red 2.8" and 3.2" 240x320 SPI touch modules are almost always ILI9341.

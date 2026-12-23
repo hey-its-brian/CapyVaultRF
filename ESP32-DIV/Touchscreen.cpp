@@ -5,7 +5,7 @@
 
 extern VaultTFT tft;
 
-#if defined(BOARD_CYD) || defined(BOARD_ESP32_DIV_V1)
+#if defined(BOARD_CYD)
 // Dedicated VSPI bus for XPT2046 — must not share HSPI with TFT_eSPI on classic ESP32.
 SPIClass touchscreenSPI = SPIClass(VSPI);
 #else
@@ -22,7 +22,7 @@ bool feature_active = false;
 static bool s_touchInitialized = false;
 
 #ifndef TOUCH_ROTATION
-#if defined(BOARD_ESP32_DIV_V2)
+#if defined(BOARD_VAULTRF_V1)
 #define TOUCH_ROTATION 0
 #else
 #define TOUCH_ROTATION TFT_ROTATION
