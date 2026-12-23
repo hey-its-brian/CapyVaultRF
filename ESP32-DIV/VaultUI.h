@@ -4,14 +4,36 @@
 
 #include <Arduino.h>
 
-// Vault palette (RGB565).
-constexpr uint16_t V_BG     = 0x0000;
-constexpr uint16_t V_BRIGHT = 0x47EA;
-constexpr uint16_t V_MID    = 0x2D46;
-constexpr uint16_t V_DIM    = 0x1262;
-constexpr uint16_t V_FAINT  = 0x0921;
-constexpr uint16_t V_WARN   = 0xFD20;
-constexpr uint16_t V_ALERT  = 0xF800;
+// Vault palette (RGB565). One phosphor colour in four strengths, plus a
+// warning ink that stands out against it.
+struct VaultPalette {
+  uint16_t bright;
+  uint16_t mid;
+  uint16_t dim;
+  uint16_t faint;
+  uint16_t warn;
+};
+
+// Green is the default. Amber keeps the same strength steps (about 67, 30 and
+// 14 percent of bright); its warning ink is red-orange, because the green
+// palette's amber warning would vanish into amber text.
+constexpr VaultPalette VAULT_GREEN = {0x47EA, 0x2D46, 0x1262, 0x0921, 0xFD20};
+constexpr VaultPalette VAULT_AMBER = {0xFDA8, 0xABC5, 0x49C2, 0x20C1, 0xFB00};
+
+// The palette in use. Starts green; vaultSetAmber() swaps it.
+extern VaultPalette g_vaultPalette;
+
+constexpr uint16_t V_BG    = 0x0000;
+constexpr uint16_t V_ALERT = 0xF800;
+#define V_BRIGHT (g_vaultPalette.bright)
+#define V_MID    (g_vaultPalette.mid)
+#define V_DIM    (g_vaultPalette.dim)
+#define V_FAINT  (g_vaultPalette.faint)
+#define V_WARN   (g_vaultPalette.warn)
+
+// Picks the amber or green palette and refreshes the UI colours built from it.
+// The caller repaints the screen.
+void vaultSetAmber(bool amber);
 
 // Vault is the only theme; inline so the compiler drops the stock branches.
 inline bool vaultActive() { return true; }

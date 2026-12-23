@@ -1643,13 +1643,38 @@ static int  sel = 0;
 static bool dirtySettings = false;
 static bool uiDirty = false;
 
-static const char* items[] = {"Brightness", "Scanlines", "NeoPixel", "Auto Scan"};
-static const int N = sizeof(items)/sizeof(items[0]);
+// Row 0 is the brightness slider. Every other row is a two-way switch whose
+// two positions are named in the table.
+enum RowId {
+  ROW_BRIGHTNESS = 0,
+  ROW_SCANLINES,
+  ROW_COLOR,
+  ROW_CLOCK,
+  ROW_NEOPIXEL,
+  ROW_AUTOSCAN,
+  ROW_COUNT
+};
+
+struct RowDef {
+  const char* label;
+  const char* offText;
+  const char* onText;
+};
+
+static const RowDef rows[ROW_COUNT] = {
+  {"Brightness", nullptr, nullptr},
+  {"Scanlines",  "OFF",   "ON"},
+  {"Color",      "GREEN", "AMBER"},
+  {"Clock",      "24H",   "12H"},
+  {"NeoPixel",   "OFF",   "ON"},
+  {"Auto Scan",  "OFF",   "ON"},
+};
+static const int N = ROW_COUNT;
+
+static const uint8_t BRIGHT_STEP = 5;  // percent per button press
 
 static uint8_t  last_brightness;
-static bool     last_scanlines;
-static bool     last_neopixel;
-static bool     last_autoScan;
+static bool     last_switch[ROW_COUNT];
 static int      last_sel;
 
 static bool dragging = false;
@@ -1660,6 +1685,18 @@ static Rect rowRect(int i) { return makeRect(PAD_X, rowY(i), SCREEN_W - PAD_X*2,
 
 static void setTitleFont() { tft.setTextFont(2); }
 static void setLabelFont() { tft.setTextFont(2); }
+
+static bool switchValue(int row) {
+  auto& s = settings();
+  switch (row) {
+    case ROW_SCANLINES: return s.scanlines;
+    case ROW_COLOR:     return s.amber;
+    case ROW_CLOCK:     return s.clock12h;
+    case ROW_NEOPIXEL:  return s.neopixelEnabled;
+    case ROW_AUTOSCAN:  return s.autoWifiScan || s.autoBleScan;
+    default:            return false;
+  }
+}
 
 static void drawTitle() {
   setTitleFont();
@@ -1681,44 +1718,41 @@ static void drawCardStatic(int i, bool selected) {
   tft.setTextColor(selected ? V_BRIGHT : textDim, UI_BG);
   int ty = r.y + (r.h/2 - 6);
   tft.setCursor(r.x, ty);
-  tft.print(items[i]);
+  tft.print(rows[i].label);
 
   tft.drawLine(PAD_X, r.y + r.h - 1, SCREEN_W - PAD_X, r.y + r.h - 1, UI_LINE);
 }
 
-static void wipeBrightnessWidgetArea() {
-  Rect r = rowRect(0);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
-}
-static void wipeSwitchWidgetArea(int row) {
+static void wipeWidgetArea(int row) {
   Rect r = rowRect(row);
   tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
 }
 
 static Rect rBrightTrack(){
-  Rect r = rowRect(0);
+  Rect r = rowRect(ROW_BRIGHTNESS);
   int left  = r.x + LABEL_W + 6;
   int right = r.x + r.w - 44;
   int w     = max(70, right - left);
   return makeRect(left, r.y + (r.h/2 - 8), w, 16);
 }
+// v is the brightness in percent, BRIGHTNESS_MIN..100.
 static Rect rBrightKnob(uint8_t v) {
   Rect tr = rBrightTrack();
   int d = 18;
-  int x = tr.x + (int)((uint32_t)v * (tr.w - d) / 255u);
+  int x = tr.x + (int)((uint32_t)(v - BRIGHTNESS_MIN) * (tr.w - d) / (100u - BRIGHTNESS_MIN));
   int y = tr.y + tr.h/2 - d/2;
   return makeRect(x, y, d, d);
 }
 static void drawBrightnessWidget(uint8_t v) {
   tft.startWrite();
-  wipeBrightnessWidgetArea();
+  wipeWidgetArea(ROW_BRIGHTNESS);
 
   Rect tr = rBrightTrack();
 
   tft.fillRect(tr.x, tr.y, tr.w, tr.h, V_BG);
   tft.drawRect(tr.x, tr.y, tr.w, tr.h, V_DIM);
 
-  int fw = (int)((uint32_t)v * (tr.w - 2) / 255u);
+  int fw = (int)((uint32_t)v * (tr.w - 2) / 100u);
   tft.fillRect(tr.x + 1, tr.y + 1, fw, tr.h - 2, V_MID);
 
   Rect kb = rBrightKnob(v);
@@ -1735,10 +1769,6 @@ static void drawBrightnessWidget(uint8_t v) {
   tft.print(buf);
 
   tft.endWrite();
-}
-static void drawBrightness(uint8_t v, bool selected) {
-  drawCardStatic(0, selected);
-  drawBrightnessWidget(v);
 }
 
 static Rect rSwitchTrack(int row){
@@ -1757,9 +1787,10 @@ static Rect rSwitchKnob(bool on, int row) {
   int y = tr.y + (tr.h - d) / 2;
   return makeRect(x, y, d, d);
 }
-static void drawSwitchWidgetRow(bool on, bool , int row) {
+static void drawSwitchWidget(int row) {
+  const bool on = switchValue(row);
   tft.startWrite();
-  wipeSwitchWidgetArea(row);
+  wipeWidgetArea(row);
 
   Rect tr = rSwitchTrack(row);
 
@@ -1769,23 +1800,23 @@ static void drawSwitchWidgetRow(bool on, bool , int row) {
   Rect kb = rSwitchKnob(on, row);
   tft.fillRect(kb.x, kb.y, kb.w, kb.h, on ? V_BRIGHT : V_MID);
 
+  // The position's name, right-aligned against the track.
+  const char* text = on ? rows[row].onText : rows[row].offText;
   setLabelFont();
   tft.setTextColor(textStrong, UI_BG);
-  int labelX = tr.x - 26;
-  int labelY = tr.y + 1;
-  tft.setCursor(labelX, labelY);
-  tft.print(on ? "ON" : "OFF");
+  tft.setCursor(tr.x - 6 - tft.textWidth(text), tr.y - 1);
+  tft.print(text);
 
   tft.endWrite();
 }
-static void drawSwitchRow(bool on, bool selected, int row) {
-  drawCardStatic(row, selected);
-  drawSwitchWidgetRow(on, selected, row);
-}
 
-static void drawScanlines(bool on, bool selected) { drawSwitchRow(on, selected, 1); }
-static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 2); }
-static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 3); }
+static void drawWidget(int row) {
+  if (row == ROW_BRIGHTNESS) {
+    drawBrightnessWidget(settings().brightness);
+  } else {
+    drawSwitchWidget(row);
+  }
+}
 
 static Rect backRect(){
   int h = tft.height();
@@ -1801,12 +1832,6 @@ static Rect saveRect(){
   Rect b = backRect();
   const int gap = 8;
   return makeRect(b.x + b.w + gap, b.y, b.w, b.h);
-}
-static void drawFooterButton(const Rect& b, const char* label, uint16_t body, uint16_t edge){
-
-  FeatureUI::ButtonStyle style =
-    (body == UI.accent) ? FeatureUI::ButtonStyle::Primary : FeatureUI::ButtonStyle::Secondary;
-  FeatureUI::drawButtonRect(b.x, b.y, b.w, b.h, label, style);
 }
 static void footerToast(const char* msg, uint16_t color){
   Rect b = backRect();
@@ -1837,6 +1862,13 @@ static bool touchInRect(const Rect& r, int x, int y) {
   return (x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h);
 }
 
+static void rememberDrawn() {
+  last_sel        = sel;
+  last_brightness = settings().brightness;
+  for (int i = 1; i < N; ++i) last_switch[i] = switchValue(i);
+  uiDirty = false;
+}
+
 static void drawAll() {
   tft.fillScreen(UI_BG);
   buildPalette();
@@ -1845,103 +1877,105 @@ static void drawAll() {
   setTitleFont();
   drawTitle();
 
-  auto& s = settings();
-  drawBrightness(s.brightness, sel==0);
-  drawScanlines(s.scanlines, sel==1);
-  drawNeoPixel(s.neopixelEnabled, sel==2);
-  bool autoScan = (s.autoWifiScan || s.autoBleScan);
-  drawAutoScan(autoScan, sel==3);
+  for (int i = 0; i < N; ++i) {
+    drawCardStatic(i, sel == i);
+    drawWidget(i);
+  }
 
   drawFooter(false, false);
-
-  last_sel        = sel;
-  last_brightness = s.brightness;
-  last_scanlines  = s.scanlines;
-  last_neopixel   = s.neopixelEnabled;
-  last_autoScan     = autoScan;
-  uiDirty = false;
+  rememberDrawn();
 }
 
 static void redrawIfChanged() {
-  auto& s = settings();
-
   if (sel != last_sel) {
-    drawCardStatic(0, sel==0);  drawBrightnessWidget(s.brightness);
-    drawCardStatic(1, sel==1);  drawSwitchWidgetRow(s.scanlines, sel==1, 1);
-    drawCardStatic(2, sel==2);  drawSwitchWidgetRow(s.neopixelEnabled, sel==2, 2);
-    bool autoScan = (s.autoWifiScan || s.autoBleScan);
-    drawCardStatic(3, sel==3);  drawSwitchWidgetRow(autoScan, sel==3, 3);
-    last_sel = sel;
-  } else {
-    if (s.brightness != last_brightness) {
-      drawBrightnessWidget(s.brightness);
-      last_brightness = s.brightness;
-    }
-    if (s.scanlines != last_scanlines) {
-      drawSwitchWidgetRow(s.scanlines, sel==1, 1);
-      last_scanlines = s.scanlines;
-    }
-    if (s.neopixelEnabled != last_neopixel) {
-      drawSwitchWidgetRow(s.neopixelEnabled, sel==2, 2);
-      last_neopixel = s.neopixelEnabled;
-    }
-    bool autoScan = (s.autoWifiScan || s.autoBleScan);
-    if (autoScan != last_autoScan) {
-      drawSwitchWidgetRow(autoScan, sel==3, 3);
-      last_autoScan = autoScan;
+    for (int i = 0; i < N; ++i) {
+      if (i != sel && i != last_sel) continue;
+      drawCardStatic(i, sel == i);
+      drawWidget(i);
     }
   }
-
-  uiDirty = false;
+  if (settings().brightness != last_brightness) {
+    drawBrightnessWidget(settings().brightness);
+  }
+  for (int i = 1; i < N; ++i) {
+    if (switchValue(i) != last_switch[i]) drawSwitchWidget(i);
+  }
+  rememberDrawn();
 }
 
-static bool applyBrightness(uint8_t v){
-  if (v > 255) v = 255;
+static void markChanged() {
+  dirtySettings = true;
+  uiDirty = true;
+  lastChangeMs = millis();
+}
+
+static bool applyBrightness(int v){
+  v = constrain(v, (int)BRIGHTNESS_MIN, 100);
   auto& s = settings();
   if (s.brightness == v) return false;
-  s.brightness = v;
-  ::setBrightness(v);
-  dirtySettings = true;
-  uiDirty = true;
-  lastChangeMs = millis();
-  return true;
-}
-static bool applyScanlines(bool en){
-  auto& s = settings();
-  if (s.scanlines == en) return false;
-  s.scanlines = en;
-  tft.setScanlines(en);
-  dirtySettings = true;
-  lastChangeMs = millis();
-  drawAll();  // repaint everything so the change shows at once
-  return true;
-}
-static bool applyNeoPixel(bool en){
-  auto& s = settings();
-  if (s.neopixelEnabled == en) return false;
-  s.neopixelEnabled = en;
-  dirtySettings = true;
-  uiDirty = true;
-  lastChangeMs = millis();
+  s.brightness = (uint8_t)v;
+  ::setBrightness(brightnessPwm(s.brightness));
+  markChanged();
   return true;
 }
 
-static bool applyAutoScan(bool en){
+// Sets a switch row. Scanlines and colour change every pixel on the screen,
+// so those two repaint it all at once.
+static bool applySwitch(int row, bool en){
+  if (row <= ROW_BRIGHTNESS || row >= N || switchValue(row) == en) return false;
   auto& s = settings();
-  if (s.autoWifiScan == en && s.autoBleScan == en) return false;
-  s.autoWifiScan = en;
-  s.autoBleScan  = en;
-  dirtySettings = true;
-  uiDirty = true;
-  lastChangeMs = millis();
+  switch (row) {
+    case ROW_SCANLINES:
+      s.scanlines = en;
+      tft.setScanlines(en);
+      break;
+    case ROW_COLOR:
+      s.amber = en;
+      vaultSetAmber(en);
+      break;
+    case ROW_CLOCK:
+      s.clock12h = en;
+      break;
+    case ROW_NEOPIXEL:
+      s.neopixelEnabled = en;
+      break;
+    case ROW_AUTOSCAN:
+      s.autoWifiScan = en;
+      s.autoBleScan  = en;
+      break;
+  }
+  markChanged();
+  if (row == ROW_SCANLINES || row == ROW_COLOR) {
+    drawAll();
+  }
   return true;
+}
+
+static void saveWithToast() {
+  if (!dirtySettings) {
+    footerToast("No changes", UI_TEXT);
+    delay(250);
+    footerToast("", UI_BG);
+    return;
+  }
+  if (settingsSave()) {
+    dirtySettings = false;
+    footerToast("Saved", UI.ok);
+    delay(250);
+    footerToast("", UI_BG);
+  } else {
+    footerToast("Save FAILED", UI.warn);
+  }
 }
 
 static void handleTouch() {
   int tx, ty;
-  static uint32_t lastToggleMs = 0;
+  // A switch flips once per touch: holding a finger on it must not toggle it
+  // back and forth.
+  static bool switchedThisTouch = false;
   if (!readTouchXY(tx, ty)) {
     dragging = false;
+    switchedThisTouch = false;
     return;
   }
 
@@ -1959,32 +1993,21 @@ static void handleTouch() {
     drawFooter(false, true);
     delay(25);
     drawFooter(false, false);
-    if (dirtySettings) {
-      bool ok = settingsSave();
-      if (ok) {
-        dirtySettings = false;
-        footerToast("Saved", UI.ok);
-        delay(250);
-        footerToast("      ", UI_BG);
-      } else {
-        footerToast("Save FAILED", UI.warn);
-      }
-    } else {
-      footerToast("No changes", UI_TEXT);
-      delay(250);
-      footerToast("         ", UI_BG);
-    }
+    saveWithToast();
     return;
   }
 
+  int row = -1;
   for (int i=0;i<N;++i){
     Rect rr = rowRect(i);
-    if (ty >= rr.y && ty <= rr.y+rr.h) { sel = i; break; }
+    if (ty >= rr.y && ty <= rr.y+rr.h) { row = i; break; }
   }
+  if (row < 0) return;
+  if (row != sel) { sel = row; uiDirty = true; }
 
   auto& s = settings();
 
-  if (sel == 0) {
+  if (row == ROW_BRIGHTNESS) {
     Rect tr = rBrightTrack();
     Rect kb = rBrightKnob(s.brightness);
 
@@ -1996,36 +2019,15 @@ static void handleTouch() {
       long rel = tx - tr.x;
       if (rel < 0) rel = 0;
       if (rel > tr.w-1) rel = tr.w-1;
-      uint8_t v = (uint8_t)((rel * 255L) / (tr.w - 1));
-      applyBrightness(v);
+      const long span = 100 - BRIGHTNESS_MIN;
+      applyBrightness(BRIGHTNESS_MIN + (int)((rel * span + (tr.w - 1) / 2) / (tr.w - 1)));
     }
-  } else if (sel == 1) {
-    Rect tr = rSwitchTrack(1);
-    if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
-      uint32_t now = millis();
-      if (now - lastToggleMs > 120) {
-        applyScanlines(!s.scanlines);
-        lastToggleMs = millis();  // do not count the full redraw
-      }
-    }
-  } else if (sel == 2) {
-    Rect tr = rSwitchTrack(2);
-    if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
-      uint32_t now = millis();
-      if (now - lastToggleMs > 120) {
-        applyNeoPixel(!s.neopixelEnabled);
-        lastToggleMs = now;
-      }
-    }
-  } else if (sel == 3) {
-    Rect tr = rSwitchTrack(3);
-    if (tx >= tr.x && tx <= tr.x+tr.w && ty >= tr.y-10 && ty <= tr.y+tr.h+10) {
-      uint32_t now = millis();
-      if (now - lastToggleMs > 120) {
-        bool autoScan = (s.autoWifiScan || s.autoBleScan);
-        applyAutoScan(!autoScan);
-        lastToggleMs = now;
-      }
+  } else if (!switchedThisTouch) {
+    // Anywhere on the value side of the row flips the switch.
+    Rect rr = rowRect(row);
+    if (tx >= rr.x + LABEL_W) {
+      switchedThisTouch = true;
+      applySwitch(row, !switchValue(row));
     }
   }
 }
@@ -2034,7 +2036,7 @@ void setup(){
 
   applyThemeToPalette(settings().theme);
   buildPalette();
-  ::setBrightness(settings().brightness);
+  ::setBrightness(brightnessPwm(settings().brightness));
   sel = 0; dirtySettings = false; uiDirty = false; dragging = false;
   drawAll();
 }
@@ -2063,7 +2065,6 @@ void loop(){
   if (selectNow && !selectWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)) {
     feature_exit_requested = true;
     lastActionMs = now;
-    return;
   }
 
   if (upNow && !upWasDown && (now - lastNavMs > NAV_DEBOUNCE_MS)) {
@@ -2076,20 +2077,14 @@ void loop(){
   }
 
   if (leftNow && !leftWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
-    auto& s=settings();
-    if (sel==0 && s.brightness>0)      { applyBrightness(s.brightness>8? s.brightness-8:0); }
-    else if (sel==1)                   { applyScanlines(false); }
-    else if (sel==2)                   { applyNeoPixel(false); }
-    else if (sel==3)                   { applyAutoScan(false); }
+    if (sel == ROW_BRIGHTNESS) { applyBrightness(settings().brightness - BRIGHT_STEP); }
+    else                       { applySwitch(sel, false); }
     changedByButtons=true;
     lastActionMs = now;
   }
   if ((rightNow && !rightWasDown) && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
-    auto& s=settings();
-    if (sel==0 && s.brightness<255)    { applyBrightness(s.brightness+8); }
-    else if (sel==1)                   { applyScanlines(true); }
-    else if (sel==2)                   { applyNeoPixel(true); }
-    else if (sel==3)                   { applyAutoScan(true); }
+    if (sel == ROW_BRIGHTNESS) { applyBrightness(settings().brightness + BRIGHT_STEP); }
+    else                       { applySwitch(sel, true); }
     changedByButtons=true;
     lastActionMs = now;
   }
@@ -2100,7 +2095,12 @@ void loop(){
   rightWasDown  = rightNow;
   selectWasDown = selectNow;
 
-  handleTouch();
+  if (!feature_exit_requested) handleTouch();
+
+  // Leaving keeps what was changed: the buttons alone cannot reach Save.
+  if (feature_exit_requested && dirtySettings) {
+    if (settingsSave()) dirtySettings = false;
+  }
 
   if (changedByButtons || uiDirty) redrawIfChanged();
 

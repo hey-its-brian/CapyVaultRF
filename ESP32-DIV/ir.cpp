@@ -83,7 +83,7 @@ static constexpr int kIrStatusLineCount = 6;
 static constexpr int kIrStatusTextY = kIrStatusY + kIrBoxHeaderH;
 static constexpr int kIrMaxLogLines = 48;
 static constexpr uint16_t kIrPlotBg = V_BG;
-static constexpr uint16_t kIrGridColor = V_FAINT;
+#define kIrGridColor V_FAINT
 static constexpr int kIrGridDivisions = 4;
 
 struct IrPlotLayout {

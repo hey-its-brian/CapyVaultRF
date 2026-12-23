@@ -6,7 +6,8 @@
 
 // Field order: bg, fg, icon, text, accent, line, lable, warn, ok. Constant
 // initialised so code that copies a color during static init gets Vault values.
-UiPalette UI = { V_BG, V_BG, V_BRIGHT, V_MID, V_DIM, V_DIM, V_FAINT, V_WARN, V_BRIGHT };
+UiPalette UI = { V_BG, V_BG, VAULT_GREEN.bright, VAULT_GREEN.mid, VAULT_GREEN.dim,
+                 VAULT_GREEN.dim, VAULT_GREEN.faint, VAULT_GREEN.warn, VAULT_GREEN.bright };
 
 uint16_t uiUniversalColor() {
   return UI.icon;

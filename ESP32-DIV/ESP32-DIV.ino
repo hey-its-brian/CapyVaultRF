@@ -131,10 +131,18 @@ const char *subghz_submenu_items[subghz_NUM_SUBMENU_ITEMS] = {
     "Saved Profile",
     "Back to Main Menu"};
 
-const int tools_NUM_SUBMENU_ITEMS = 5;
+// The SD firmware updater is hidden until there is a VaultRF image and update
+// path for it (see TODO.md). Set VAULT_FW_UPDATE_MENU to 1 to bring it back.
+#ifndef VAULT_FW_UPDATE_MENU
+#define VAULT_FW_UPDATE_MENU 0
+#endif
+
+const int tools_NUM_SUBMENU_ITEMS = 4 + VAULT_FW_UPDATE_MENU;
 const char *tools_submenu_items[tools_NUM_SUBMENU_ITEMS] = {
     "Serial Monitor",
+#if VAULT_FW_UPDATE_MENU
     "Update Firmware",
+#endif
     "Touch Calibrate",
     "SD File Manager",
     "Back to Main Menu"};
@@ -264,7 +272,9 @@ const unsigned char *subghz_submenu_icons[subghz_NUM_SUBMENU_ITEMS] = {
 
 const unsigned char *tools_submenu_icons[tools_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_bash,
+#if VAULT_FW_UPDATE_MENU
     bitmap_icon_follow,
+#endif
     bitmap_icon_undo,
     bitmap_icon_sdcard,
     bitmap_icon_go_back
@@ -3631,12 +3641,13 @@ void handleSubGHzSubmenuButtons() {
     }
 }
 
+// Row numbers in tools_submenu_items. A hidden row gets a number no row has.
 constexpr int TOOLS_IDX_TERMINAL = 0;
-constexpr int TOOLS_IDX_UPDATE   = 1;
-constexpr int TOOLS_IDX_TOUCH    = 2;
-constexpr int TOOLS_IDX_SD_FILES = 3;
+constexpr int TOOLS_IDX_UPDATE   = VAULT_FW_UPDATE_MENU ? 1 : -2;
+constexpr int TOOLS_IDX_TOUCH    = 1 + VAULT_FW_UPDATE_MENU;
+constexpr int TOOLS_IDX_SD_FILES = 2 + VAULT_FW_UPDATE_MENU;
 constexpr int TOOLS_IDX_SETTINGS = -1;
-constexpr int TOOLS_IDX_BACK     = 4;
+constexpr int TOOLS_IDX_BACK     = 3 + VAULT_FW_UPDATE_MENU;
 
 static void runToolsFeatureExitCleanup() {
     in_sub_menu = true;
@@ -3682,9 +3693,11 @@ static void launchToolsFeature(int idx) {
         case TOOLS_IDX_TERMINAL:
             runToolsFeature(idx, Terminal::terminalSetup, Terminal::terminalLoop);
             break;
+#if VAULT_FW_UPDATE_MENU
         case TOOLS_IDX_UPDATE:
             runToolsFeature(idx, FirmwareUpdate::updateSetup, FirmwareUpdate::updateLoop);
             break;
+#endif
         case TOOLS_IDX_TOUCH:
             runToolsFeature(idx, TouchCalib::setup, TouchCalib::loop);
             break;
@@ -4637,7 +4650,10 @@ void setup() {
 
   tft.init();
   tft.setRotation(TFT_ROTATION);
-  // The default for now; applied again once settings.json has been read.
+  // Display settings live in NVS, so the splash already has the right colour.
+  // Applied again once settings.json has been read.
+  settingsLoadPrefs();
+  vaultSetAmber(settings().amber);
   tft.setScanlines(settings().scanlines);
 
   ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RESOLUTION);
@@ -4661,8 +4677,8 @@ void setup() {
   Serial.println("[boot] settings defaults (classic ESP32, SD deferred)");
 #endif
   tft.setScanlines(settings().scanlines);
-  applyThemeToPalette(settings().theme);
-  setBrightness(settings().brightness);
+  vaultSetAmber(settings().amber);
+  setBrightness(brightnessPwm(settings().brightness));
 
 #if HAS_PCF8574_BUTTONS
   if (!initPcf8574Buttons()) {

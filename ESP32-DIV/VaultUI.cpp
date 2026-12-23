@@ -8,6 +8,13 @@
 extern const char *menu_items[];
 extern bool sdCardPresent;
 
+VaultPalette g_vaultPalette = VAULT_GREEN;
+
+void vaultSetAmber(bool amber) {
+  g_vaultPalette = amber ? VAULT_AMBER : VAULT_GREEN;
+  applyThemeToPalette(Theme::Vault);
+}
+
 // Theme-aware colors behind the macros in ThemeColors.h. The literals are the
 // stock values.
 uint16_t uiWhite()     { return vaultActive() ? V_BRIGHT : 0xFFFF; }
@@ -122,11 +129,11 @@ bool sdReady() {
 
 #ifdef SD_CD
 constexpr bool     SD_HAS_DETECT = true;
-constexpr uint16_t SD_OFF_INK    = V_WARN;
+#define SD_OFF_INK V_WARN
 constexpr const char* SD_OFF_TEXT = "NO SD";
 #else
 constexpr bool     SD_HAS_DETECT = false;
-constexpr uint16_t SD_OFF_INK    = V_MID;
+#define SD_OFF_INK V_MID
 constexpr const char* SD_OFF_TEXT = "SD --";
 #endif
 

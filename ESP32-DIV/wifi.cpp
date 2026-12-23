@@ -82,7 +82,7 @@ static int wifiListBottomY() {
 namespace PacketMonitor {
 
 /** Toolbar / meter strip fills; file-level DARK_GRAY is remapped to UI_FG for text. */
-static constexpr uint16_t kPtmToolbarBg = V_DIM;
+#define kPtmToolbarBg V_DIM
 
 static bool s_ptmHwReady = false;
 

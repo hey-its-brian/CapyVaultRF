@@ -51,6 +51,46 @@ static bool touchNvsSave(const AppSettings& s) {
   return ok;
 }
 
+/* The display and switch settings are kept in NVS as well, for the same
+ * reason. NVS is the copy that counts: it is written on every save, with or
+ * without a card, and read last. settings.json stays as a readable mirror. */
+static const char* const kPrefsNvsNamespace = "vaultui";
+
+bool settingsLoadPrefs() {
+  Preferences prefs;
+  if (!prefs.begin(kPrefsNvsNamespace, true)) {
+    return false;
+  }
+  const bool stored = prefs.isKey("bri");
+  if (stored) {
+    auto& s = g_settings;
+    s.brightness      = constrain(prefs.getUChar("bri", s.brightness), BRIGHTNESS_MIN, 100);
+    s.scanlines       = prefs.getBool("scan",  s.scanlines);
+    s.amber           = prefs.getBool("amber", s.amber);
+    s.clock12h        = prefs.getBool("c12",   s.clock12h);
+    s.neopixelEnabled = prefs.getBool("neo",   s.neopixelEnabled);
+    s.autoWifiScan    = prefs.getBool("auto",  s.autoWifiScan);
+    s.autoBleScan     = s.autoWifiScan;
+  }
+  prefs.end();
+  return stored;
+}
+
+static bool prefsNvsSave(const AppSettings& s) {
+  Preferences prefs;
+  if (!prefs.begin(kPrefsNvsNamespace, false)) {
+    return false;
+  }
+  bool ok = prefs.putUChar("bri", s.brightness) > 0;
+  ok = prefs.putBool("scan",  s.scanlines) > 0 && ok;
+  ok = prefs.putBool("amber", s.amber) > 0 && ok;
+  ok = prefs.putBool("c12",   s.clock12h) > 0 && ok;
+  ok = prefs.putBool("neo",   s.neopixelEnabled) > 0 && ok;
+  ok = prefs.putBool("auto",  s.autoWifiScan || s.autoBleScan) > 0 && ok;
+  prefs.end();
+  return ok;
+}
+
 void settingsApplyBoardTouchDefaults() {
   auto& s = g_settings;
   s.touchXMin = TOUCH_X_MIN;
@@ -123,10 +163,18 @@ bool settingsLoad() {
   if (err) return false;
 
   auto& s = g_settings;
-  s.brightness      = doc["brightness"]      | s.brightness;
+  // "brightness" in older files is a 0..255 PWM duty; "brightnessPct" replaced it.
+  if (doc["brightnessPct"].is<uint8_t>()) {
+    s.brightness = doc["brightnessPct"];
+  } else if (doc["brightness"].is<uint8_t>()) {
+    s.brightness = (uint8_t)((doc["brightness"].as<uint8_t>() * 100 + 127) / 255);
+  }
+  s.brightness      = constrain(s.brightness, BRIGHTNESS_MIN, 100);
   // Stored "theme" and "accentColor" are ignored: Vault is the only theme.
   s.neopixelEnabled = doc["neopixelEnabled"] | s.neopixelEnabled;
   s.scanlines       = doc["scanlines"]       | s.scanlines;
+  s.amber           = doc["amber"]           | s.amber;
+  s.clock12h        = doc["clock12h"]        | s.clock12h;
 
   s.autoWifiScan    = doc["autoWifiScan"]    | s.autoWifiScan;
   s.autoBleScan     = doc["autoBleScan"]     | s.autoBleScan;
@@ -147,10 +195,19 @@ bool settingsLoad() {
     settingsApplyBoardTouchDefaults();
   }
 
+  settingsLoadPrefs();
   return true;
 }
 
+static bool settingsSaveToSd();
+
 bool settingsSave() {
+  const bool nvsOk = prefsNvsSave(g_settings);
+  const bool sdOk  = settingsSaveToSd();
+  return nvsOk || sdOk;
+}
+
+static bool settingsSaveToSd() {
   sdRetryMount();
 
   if (!ensureDir("/config")) {
@@ -169,11 +226,11 @@ bool settingsSave() {
   auto& s = g_settings;
   StaticJsonDocument<512> doc;
   doc["board"]           = TOUCH_PROFILE_ID;
-  doc["brightness"]      = s.brightness;
-  doc["theme"]           = (uint8_t)s.theme;
-  doc["accentColor"]     = s.accentColor;
+  doc["brightnessPct"]   = s.brightness;
   doc["neopixelEnabled"] = s.neopixelEnabled;
   doc["scanlines"]       = s.scanlines;
+  doc["amber"]           = s.amber;
+  doc["clock12h"]        = s.clock12h;
 
   doc["autoWifiScan"]    = s.autoWifiScan;
   doc["autoBleScan"]     = s.autoBleScan;
