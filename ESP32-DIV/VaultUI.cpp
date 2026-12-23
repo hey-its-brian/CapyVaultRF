@@ -174,3 +174,64 @@ void vaultDrawHome(int selected, int lastSelected, bool full) {
 
   drawConditionValues(full);
 }
+
+void vaultDrawHeader(const char* title) {
+  tft.setTextFont(2);
+  tft.setTextSize(1);
+  tft.setTextColor(V_BRIGHT, V_BG);
+  tft.setCursor(10, 24);
+  tft.print(title);
+  tft.drawFastHLine(0, V_HEADER_BOTTOM - 1, tft.width(), V_DIM);
+}
+
+void vaultDrawListRow(int y, const unsigned char* icon, const char* label, bool selected) {
+  const uint16_t fg = selected ? V_BG : V_MID;
+  const uint16_t bg = selected ? V_BRIGHT : V_BG;
+  tft.fillRect(0, y, tft.width(), 28, bg);
+  tft.drawBitmap(10, y + 6, icon, 16, 16, fg);
+  tft.setTextFont(2);
+  tft.setTextSize(1);
+  tft.setTextColor(fg, bg);
+  tft.setCursor(30, y + 6);
+  tft.print(label);
+}
+
+void vaultDrawTile(int x, int y, int w, int h, const unsigned char* icon,
+                   const char* label, bool selected) {
+  const uint16_t fg = selected ? V_BG : V_MID;
+  const uint16_t bg = selected ? V_BRIGHT : V_BG;
+  tft.fillRect(x, y, w, h, bg);
+  if (!selected) {
+    tft.drawRect(x, y, w, h, V_DIM);
+  }
+  tft.drawBitmap(x + (w - 16) / 2, y + 10, icon, 16, 16, fg);
+  tft.setTextFont(2);
+  tft.setTextSize(1);
+  tft.setTextColor(fg, bg);
+  tft.setCursor(x + (w - tft.textWidth(label)) / 2, y + 30);
+  tft.print(label);
+}
+
+void vaultDrawFooterButton(int x, int y, int w, int h, const unsigned char* icon,
+                           const char* label, bool iconRight, bool focused) {
+  const uint16_t fg = focused ? V_BG : V_BRIGHT;
+  const uint16_t bg = focused ? V_BRIGHT : V_BG;
+  tft.fillRect(x, y, w, h, bg);
+  if (!focused) {
+    tft.drawRect(x, y, w, h, V_DIM);
+  }
+  tft.setTextFont(2);
+  tft.setTextSize(1);
+  tft.setTextColor(fg, bg);
+
+  const int iconY = y + (h - 16) / 2;
+  int iconX = x + 10;
+  int textX = x + 30;
+  if (iconRight) {
+    iconX = x + w - 10 - 16;
+    textX = iconX - 4 - tft.textWidth(label);
+  }
+  tft.drawBitmap(iconX, iconY, icon, 16, 16, fg);
+  tft.setCursor(textX, iconY);
+  tft.print(label);
+}

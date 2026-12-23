@@ -366,6 +366,17 @@ static void drawPagedFooterButtons() {
     const int y = pagedNavRowY();
     const int rowH = 28;
     const int iconSize = 16;
+
+    if (vaultActive()) {
+        const FeatureUI::Button& back = s_pagedFooterBtns[0];
+        const FeatureUI::Button& page = s_pagedFooterBtns[1];
+        vaultDrawFooterButton(back.x, back.y, back.w, back.h, bitmap_icon_go_back,
+                              "Main Menu", false, s_pagedFooterFocus == 0);
+        vaultDrawFooterButton(page.x, page.y, page.w, page.h, pagedPageBtnIcon(),
+                              pagedPageBtnLabel(), true, s_pagedFooterFocus == 1);
+        return;
+    }
+
     tft.fillRect(0, y, tft.width(), rowH, UI_BG);
 
     tft.setTextDatum(TL_DATUM);
@@ -907,11 +918,20 @@ void displaySubmenu() {
     tft.setTextSize(1);
 
     if (!submenu_initialized) {
-        tft.fillScreen(UI_BG);
+        tft.fillScreen(vaultActive() ? V_BG : UI_BG);
+        // Rows never move (touch depends on them), so the header needs a free top.
+        if (vaultActive() && submenuItemY(0) >= V_HEADER_BOTTOM) {
+            vaultDrawHeader(menu_items[current_menu_index]);
+        }
 
         for (int i = 0; i < active_submenu_size; i++) {
             const int yPos = submenuItemY(i);
             const bool isBack = (i == active_submenu_size - 1);
+
+            if (vaultActive()) {
+                vaultDrawListRow(yPos, active_submenu_icons[i], active_submenu_items[i], false);
+                continue;
+            }
 
             tft.setTextColor(UI_TEXT, UI_BG);
             tft.drawBitmap(10, yPos, active_submenu_icons[i], 16, 16, UI_TEXT);
@@ -931,27 +951,37 @@ void displaySubmenu() {
             const int prev_yPos = submenuItemY(last_submenu_index);
             const bool prevBack = (last_submenu_index == active_submenu_size - 1);
 
-            tft.fillRect(0, prev_yPos, tft.width(), 28, UI_BG);
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
-            tft.setCursor(30, prev_yPos);
-            if (!prevBack) {
-                tft.print("| ");
+            if (vaultActive()) {
+                vaultDrawListRow(prev_yPos, active_submenu_icons[last_submenu_index],
+                                 active_submenu_items[last_submenu_index], false);
+            } else {
+                tft.fillRect(0, prev_yPos, tft.width(), 28, UI_BG);
+                tft.setTextColor(UI_TEXT, UI_BG);
+                tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
+                tft.setCursor(30, prev_yPos);
+                if (!prevBack) {
+                    tft.print("| ");
+                }
+                tft.print(active_submenu_items[last_submenu_index]);
             }
-            tft.print(active_submenu_items[last_submenu_index]);
         }
 
         const int new_yPos = submenuItemY(current_submenu_index);
         const bool newBack = (current_submenu_index == active_submenu_size - 1);
 
-        tft.fillRect(0, new_yPos, tft.width(), 28, UI_BG);
-        tft.setTextColor(UI_ICON, UI_BG);
-        tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
-        tft.setCursor(30, new_yPos);
-        if (!newBack) {
-            tft.print("| ");
+        if (vaultActive()) {
+            vaultDrawListRow(new_yPos, active_submenu_icons[current_submenu_index],
+                             active_submenu_items[current_submenu_index], true);
+        } else {
+            tft.fillRect(0, new_yPos, tft.width(), 28, UI_BG);
+            tft.setTextColor(UI_ICON, UI_BG);
+            tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
+            tft.setCursor(30, new_yPos);
+            if (!newBack) {
+                tft.print("| ");
+            }
+            tft.print(active_submenu_items[current_submenu_index]);
         }
-        tft.print(active_submenu_items[current_submenu_index]);
 
         last_submenu_index = current_submenu_index;
     }
@@ -968,9 +998,14 @@ void displayPagedSubmenu() {
     tft.setTextSize(1);
 
     if (!submenu_initialized) {
-        tft.fillScreen(UI_BG);
+        tft.fillScreen(vaultActive() ? V_BG : UI_BG);
+        // No header: row 0 sits at y=30, leaving no room for one.
         for (int i = 0; i < featureCount; i++) {
             const int yPos = 30 + i * 30;
+            if (vaultActive()) {
+                vaultDrawListRow(yPos, active_submenu_icons[i], active_submenu_items[i], false);
+                continue;
+            }
             tft.setTextColor(UI_TEXT, UI_BG);
             tft.drawBitmap(10, yPos, active_submenu_icons[i], 16, 16, UI_TEXT);
             tft.setCursor(30, yPos);
@@ -986,20 +1021,30 @@ void displayPagedSubmenu() {
     if (last_submenu_index != current_submenu_index) {
         if (last_submenu_index >= 0 && last_submenu_index < featureCount) {
             const int prev_yPos = 30 + last_submenu_index * 30;
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
-            tft.setCursor(30, prev_yPos);
-            tft.print("| ");
-            tft.print(active_submenu_items[last_submenu_index]);
+            if (vaultActive()) {
+                vaultDrawListRow(prev_yPos, active_submenu_icons[last_submenu_index],
+                                 active_submenu_items[last_submenu_index], false);
+            } else {
+                tft.setTextColor(UI_TEXT, UI_BG);
+                tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
+                tft.setCursor(30, prev_yPos);
+                tft.print("| ");
+                tft.print(active_submenu_items[last_submenu_index]);
+            }
         }
 
         if (current_submenu_index >= 0 && current_submenu_index < featureCount) {
             const int new_yPos = 30 + current_submenu_index * 30;
-            tft.setTextColor(UI_ICON, UI_BG);
-            tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
-            tft.setCursor(30, new_yPos);
-            tft.print("| ");
-            tft.print(active_submenu_items[current_submenu_index]);
+            if (vaultActive()) {
+                vaultDrawListRow(new_yPos, active_submenu_icons[current_submenu_index],
+                             active_submenu_items[current_submenu_index], true);
+            } else {
+                tft.setTextColor(UI_ICON, UI_BG);
+                tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
+                tft.setCursor(30, new_yPos);
+                tft.print("| ");
+                tft.print(active_submenu_items[current_submenu_index]);
+            }
             s_pagedFooterFocus = -1;
         } else if (current_submenu_index == pagedBackBtnIndex()) {
             s_pagedFooterFocus = 0;
@@ -1027,13 +1072,19 @@ void displayOtherMenuGrid() {
     tft.setTextFont(2);
 
     if (!other_menu_grid_initialized) {
-        tft.fillScreen(UI_BG);
+        tft.fillScreen(vaultActive() ? V_BG : UI_BG);
 
         for (int i = 0; i < other_NUM_SUBMENU_ITEMS; i++) {
             int column = i % OTHER_GRID_COLS;
             int row = i / OTHER_GRID_COLS;
             int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
             int y_position = Y_START + row * Y_SPACING;
+
+            if (vaultActive()) {
+                vaultDrawTile(x_position, y_position, 100, 60, other_submenu_icons[i],
+                              other_submenu_items[i], false);
+                continue;
+            }
 
             tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
             tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_LINE);
@@ -1059,6 +1110,12 @@ void displayOtherMenuGrid() {
             int y_position = Y_START + row * Y_SPACING;
 
             if (i == last_other_menu_index) {
+                if (vaultActive()) {
+                    vaultDrawTile(x_position, y_position, 100, 60,
+                                  other_submenu_icons[last_other_menu_index],
+                                  other_submenu_items[last_other_menu_index], false);
+                    continue;
+                }
                 tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
                 tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_LINE);
                 tft.setTextColor(UI_TEXT, UI_FG);
@@ -1077,17 +1134,22 @@ void displayOtherMenuGrid() {
         int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
         int y_position = Y_START + row * Y_SPACING;
 
-        tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-        tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_ICON);
+        if (vaultActive()) {
+            vaultDrawTile(x_position, y_position, 100, 60, other_submenu_icons[current_submenu_index],
+                          other_submenu_items[current_submenu_index], true);
+        } else {
+            tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
+            tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_ICON);
 
-        tft.setTextColor(UI_ICON, UI_FG);
-        tft.drawBitmap(x_position + 42, y_position + 10, other_submenu_icons[current_submenu_index],
-                       16, 16, SELECTED_ICON_COLOR);
-        int textWidth = tft.textWidth(other_submenu_items[current_submenu_index]);
-        int textX = x_position + (100 - textWidth) / 2;
-        int textY = y_position + 30;
-        tft.setCursor(textX, textY);
-        tft.print(other_submenu_items[current_submenu_index]);
+            tft.setTextColor(UI_ICON, UI_FG);
+            tft.drawBitmap(x_position + 42, y_position + 10, other_submenu_icons[current_submenu_index],
+                           16, 16, SELECTED_ICON_COLOR);
+            int textWidth = tft.textWidth(other_submenu_items[current_submenu_index]);
+            int textX = x_position + (100 - textWidth) / 2;
+            int textY = y_position + 30;
+            tft.setCursor(textX, textY);
+            tft.print(other_submenu_items[current_submenu_index]);
+        }
 
         last_other_menu_index = current_submenu_index;
     }
