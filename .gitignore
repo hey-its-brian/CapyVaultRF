@@ -3,3 +3,8 @@
 
 # User-supplied artwork never gets committed
 art/user/
+
+# Python tooling
+tools/.venv/
+__pycache__/
+.pytest_cache/

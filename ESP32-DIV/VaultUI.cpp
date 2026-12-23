@@ -1,4 +1,5 @@
 #include "VaultUI.h"
+#include "VaultArt.h"
 #include "SettingsStore.h"
 #include "utils.h"
 
