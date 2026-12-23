@@ -1,329 +1,382 @@
-# Vault Edition
+<p align="center">
+  <img src="art/readme/banner.png" alt="VaultRF: a capybara in a cog, green on black" width="100%"/>
+</p>
 
-A UI-only reskin of ESP32-DIV: the menus are drawn as a green phosphor terminal with a tab strip, a figure with condition bars and a three-segment footer. Features, menu order and button handling are unchanged. On the home screen, the WIFI, BLE, PWR and SD bars are live and refresh about once a second (WIFI and BLE follow the last scan count); the 2.4G and SUBG bars are fixed at full. Boards with no battery divider (both Capy boards) show a full PWR bar and `PWR EXT`, and boards with no card-detect switch show `SD OK` or `SD --` according to whether the card is currently mounted.
+> "War. War never changes."
+> *Fallout*
 
-This repository is local only and has no remote. The upstream README follows this section.
+Radio work doesn't change much either. You listen, you find out what is talking, and you poke at the things you own until they tell you how they work.
+
+**VaultRF** is a handheld multi-band wireless toolkit for the ESP32. One device covers Wi-Fi, Bluetooth LE, 2.4 GHz (nRF24), sub-GHz (CC1101), infrared, RFID/NFC and GPS, driven from a 2.8" touchscreen that looks like it was pulled out of a fallout shelter.
+
+It is my fork of [ESP32-DIV](https://github.com/cifertech/ESP32-DIV) by [CiferTech](https://github.com/cifertech). The radio tools are his. The interface, the name, the art and the build setup are mine, and they are different enough that this is its own thing. If VaultRF does something you don't like, that's on me, not on him. Full credit is [at the bottom](#credits).
+
+> "With great power comes great responsibility."
+> *Spider-Man*
+
+**Use this on your own gear, or on gear you have written permission to test.** Several of these tools transmit, and a few of them are illegal to point at anything that isn't yours. Check your local laws before you press the button.
+
+## Contents
+
+- [What's different from ESP32-DIV](#whats-different-from-esp32-div)
+- [First time? Start here](#first-time-start-here)
+- [The tools](#the-tools)
+- [Hardware](#hardware)
+- [Build and flash](#build-and-flash)
+- [SD card](#sd-card)
+- [Make it yours](#make-it-yours)
+- [Limits, read these](#limits-read-these)
+- [What's in the repo](#whats-in-the-repo)
+- [License](#license)
+- [Credits](#credits)
+
+## What's different from ESP32-DIV
+
+| | ESP32-DIV | VaultRF |
+|---|---|---|
+| Look | Dark or light theme, orange accent, icon grid | One green phosphor theme, with optional CRT scanlines |
+| Home screen | Grid of category icons | Category tabs, a figure with live condition bars, and a status footer |
+| Art | Skull logo and skull loading animation | Original capybara art: splash, loading animation and menu icon |
+| Name on the air | `ESP32-DIV` | `VaultRF` (Bluetooth name, access points, WiGLE uploads, logs) |
+| Hardware targets | V1, V2, CYD | VaultRF v1 (the ESP32-DIV V2 board), plus my hand-wired and CYD builds |
+| Build | Arduino IDE, prebuilt binaries, web flasher | PlatformIO, from source |
+| Radio tools | The originals | The same tools, same behaviour |
+
+The short version: same engine, different dashboard.
+
+## First time? Start here
+
+> "Don't Panic."
+> *The Hitchhiker's Guide to the Galaxy*
+
+Everything hangs off one home screen. Here it is with the parts labelled. This picture is drawn from the firmware's own layout code, fonts and art, so it is what you will see on the panel, give or take the readings.
+
+<p align="center">
+  <img src="art/readme/home-screen.png" alt="The VaultRF home screen with its status bar, category tabs, figure, condition bars and footer labelled" width="100%"/>
+</p>
+
+### What you're looking at
+
+- **Status bar** (top strip): battery, a Bluetooth icon and Wi-Fi bars that light up when the background scan hears something, chip temperature, and the SD card. A satellite icon blinks here while the wardriver is running. This bar stays on screen inside most tools.
+- **Category tabs**: eight tabs in two rows. The lit one is selected.
+- **Figure and condition bars**: the capybara in the middle is decoration. The bars around it are not. WIFI and BLE grow with the number of devices heard by the last background scan, SD shows whether a card is ready, and PWR is the battery. The 2.4G and SUBG bars are fixed labels for now.
+- **Footer**: power (a percentage, or `PWR EXT` on boards with no battery sensing), the firmware version, and the SD card state.
+
+### Getting around
+
+| You want to | Touch | Buttons (VaultRF v1 board) |
+|---|---|---|
+| Open a category | Tap its tab | UP and DOWN step through the tabs, LEFT and RIGHT jump between the two rows, SELECT opens |
+| Pick a tool | Tap its row | UP and DOWN move, SELECT opens |
+| Go back | Tap `Back to Main Menu`. In the Wi-Fi and Bluetooth lists it is the button in the bottom corner | Same row, with SELECT |
+| Drive a tool | Use the touch buttons along the bottom of the screen | The five buttons do the same jobs |
+
+Wi-Fi and Bluetooth have more tools than fit on one screen, so their lists have a second page. The page button is in the bottom corner.
+
+### The menu map
+
+```
+WiFi        Packet Monitor        Beacon Spammer        WiFi Deauther
+            Probe Request Flood   Deauth Detector       WiFi Scanner
+            Captive Portal        Hidden SSID Revealer
+            (page 2) WPS Scanner  ARP Scanner           Karma Attack
+
+2.4GHz      Scanner               Proto Kill            ESB Sniffer
+            ESB Replay            MouseJack Scan        MouseJack Inject
+
+More        IR Remote    Record, Saved Profile, Universal Controller
+            RFID/NFC     Card Reader, Card Clone, Erase, Dump, Decode Access,
+                         Jam Reader, Tag Disrupt, Disrupt Emulate
+            GPS          Wardriver, Satellite Scanner
+
+Settings    Brightness            Scanlines             NeoPixel
+            Auto Scan
+
+Bluetooth   BLE Jammer            BLE Spoofer           Sour Apple
+            AirTag Spoofer        AirTag Sniffer        Sniffer
+            BLE Scanner           BLE Rubber Ducky
+            (page 2) Skimmer Detect
+
+SubGHz      Replay Attack         SubGHz Jammer         De Bruijn / Brute
+            Jamming Detector      Saved Profile
+
+Tools       Serial Monitor        Update Firmware       Touch Calibrate
+            SD File Manager
+
+About       Name, credits, board and where to find the source
+```
+
+### Settings
+
+Four rows, then Save.
+
+| Setting | What it does |
+|---|---|
+| Brightness | Backlight level |
+| Scanlines | Faint CRT scanlines: every third pixel row is drawn 20 percent darker. On by default |
+| NeoPixel | The status LEDs on boards that have them |
+| Auto Scan | The background Wi-Fi and Bluetooth scan that feeds the status bar and the condition bars |
+
+If taps land in the wrong place, run **Tools > Touch Calibrate** first. It takes four taps.
+
+## The tools
+
+These are CiferTech's tools from ESP32-DIV v1.7.2. VaultRF changes how they look, not what they do.
+
+### Wi-Fi
+
+| Tool | What it does |
+|---|---|
+| Packet Monitor | Live waterfall across all 14 channels, with optional PCAP logging to SD |
+| WiFi Scanner | Lists nearby networks with details |
+| Beacon Spammer | Broadcasts fake network names, custom or random |
+| WiFi Deauther | Sends deauthentication frames to knock clients off an access point |
+| Deauth Detector | Watches for deauth attacks aimed at you |
+| Captive Portal | Access point, DNS and web server; can clone a network and serve a sign-in page |
+| Probe Request Flood | Floods probe requests to stress an access point |
+| Hidden SSID Revealer | Gets hidden networks to give up their names |
+| WPS Scanner | Finds access points with WPS turned on |
+| ARP Scanner | Joins a network and maps the devices on it, with IP and MAC |
+| Karma Attack | Listens for probe requests and answers as the network a device is looking for |
+
+### Bluetooth
+
+| Tool | What it does |
+|---|---|
+| BLE Scanner | Finds BLE devices, hidden or not |
+| Sniffer | Tracks MAC, signal strength, packet count and last-seen time |
+| BLE Spoofer | Broadcasts fake BLE advertisements |
+| Sour Apple | Spoofs Apple advertisements (the pop-up kind) |
+| BLE Jammer | Disrupts BLE and classic Bluetooth channels |
+| BLE Rubber Ducky | Acts as a Bluetooth keyboard and types scripts from `/ducky` on the SD card |
+| AirTag Spoofer | Broadcasts fake AirTag signals |
+| AirTag Sniffer | Watches for AirTags in range |
+| Skimmer Detect | Scans for the Bluetooth modules that card skimmers tend to use |
+
+### 2.4 GHz (nRF24)
+
+| Tool | What it does |
+|---|---|
+| Scanner | Spectrum analyzer across 128 channels |
+| Proto Kill | Disrupts Zigbee, Wi-Fi and other 2.4 GHz protocols |
+| ESB Sniffer | Passively captures Enhanced ShockBurst packets |
+| ESB Replay | Replays captured ESB packets |
+| MouseJack Scan | Finds vulnerable wireless mice and keyboards |
+| MouseJack Inject | Types keystrokes into a vulnerable wireless receiver |
+
+### Sub-GHz (CC1101)
+
+> "Open the pod bay doors, HAL."
+> *2001: A Space Odyssey*
+
+| Tool | What it does |
+|---|---|
+| Replay Attack | Captures a sub-GHz command (a garage remote, say) and plays it back |
+| SubGHz Jammer | Disrupts sub-GHz links across several bands |
+| De Bruijn / Brute | Runs through every fixed code for simple remotes |
+| Jamming Detector | Receive-only watch for sub-GHz jamming, the kind used against car fobs |
+| Saved Profile | Stores and manages the signals you captured |
+
+### Infrared
+
+| Tool | What it does |
+|---|---|
+| Record | Captures a real remote press, shows it, replays it and saves it to SD |
+| Saved Profile | Browses your captures, with signal and carrier frequency intact |
+| Universal Controller | Built-in profiles, SD imports, favourites and a remote-style layout |
+
+### RFID / NFC
+
+| Tool | What it does |
+|---|---|
+| Card Reader | Reads a tag's UID and type |
+| Card Clone | Copies supported writable tags |
+| Dump | Reads sectors and blocks when the keys are known |
+| Decode Access | Explains the access bits in a dump |
+| Erase | Wipes supported writable tags |
+| Jam Reader | Gets in the way of another reader |
+| Tag Disrupt | Disruption flows for authorized physical tests |
+| Disrupt Emulate | Disruption combined with emulation |
+
+### GPS
+
+| Tool | What it does |
+|---|---|
+| Wardriver | Logs position with the Wi-Fi and Bluetooth devices heard there, and can upload to WiGLE |
+| Satellite Scanner | Satellites in view, signal strength and fix details |
+
+### Device
+
+| Tool | What it does |
+|---|---|
+| Serial Monitor | Shows serial traffic on the screen for debugging in the field |
+| SD File Manager | Browses and manages files on the card |
+| Update Firmware | Flashes a new firmware image from the SD card |
+| Touch Calibrate | Four-corner touchscreen calibration |
+
+## Hardware
+
+### VaultRF v1
+
+This is the board the firmware is built for by default. It is the ESP32-DIV V2 hardware, unchanged: CiferTech's design, with his files in [`PCB/v1`](PCB/v1) (Gerbers) and [`Schematic/v1`](Schematic/v1) (schematics and parts lists). I call it v1 because it is the first board VaultRF supports, and the only one of the original boards I kept.
+
+It is two boards that plug together.
+
+| Main board | Shield |
+|---|---|
+| ESP32-S3 | 3x nRF24 modules (2.4 GHz) |
+| 2.8" ILI9341 touchscreen | 1x CC1101 module (sub-GHz) |
+| SD card slot | IR receiver and transmitter |
+| 5 navigation buttons on a PCF8574 expander | Multiple antennas |
+| IP5306 lithium charging and protection | |
+| External antenna connector | |
+| CP2102 USB serial for flashing | |
+| WS2812 NeoPixels | |
+| Buzzer (shares a pin with the battery divider, so it is optional) | |
+
+<p align="center">
+  <img src="PCB/v1/ESP32DIV2%20main%20pcb.jpg" alt="Main board PCB" width="48%"/>
+  <img src="PCB/v1/ESP32DIV2%20Shield%20pcb.jpg" alt="Shield PCB" width="48%"/>
+</p>
+<p align="center"><em>Main board and shield. PCB design and images by CiferTech.</em></p>
+
+### Other builds
+
+These are the boards on my own bench. They get the same firmware with a different pin map.
+
+| Target | Board | Notes |
+|---|---|---|
+| `capy_s3` | ESP32-S3 DevKitC-1 (N16R8), hand wired | 3x nRF24 and 1x CC1101 fitted at the same time. Wiring: [Capy/WIRING-S3.md](Capy/WIRING-S3.md) |
+| `capy_esp32u` | ESP32-WROOM-32U DevKit, hand wired | Same radios on a classic ESP32. Wiring: [Capy/WIRING-ESP32U.md](Capy/WIRING-ESP32U.md) |
+| `cyd` | 2.8" "Cheap Yellow Display" (ESP32-2432S028R, the one with two USB ports) | Touch only, no buttons, no battery sensing. This is what I test the interface on |
 
 ## Build and flash
 
-```sh
-pio run -t upload                    # ESP32-S3 DevKitC-1 (default, capy_s3)
-pio run -e capy_esp32u -t upload     # ESP32-WROOM-32U DevKit
+You need [PlatformIO](https://platformio.org/install/cli). There are no prebuilt binaries yet; it builds from source in a couple of minutes.
+
+```bash
+git clone https://github.com/hey-its-brian/VaultRF.git
 ```
 
-## Theme
+```bash
+cd VaultRF
+```
 
-Vault is the only theme. The Theme and Accent settings were removed, so the Settings screen has four rows: Brightness, Scanlines, NeoPixel and Auto Scan. Theme and accent values in an existing settings file are ignored.
+Then build and flash the target for your board:
 
-Submenus show a small category label under the status bar.
+```bash
+pio run -t upload
+```
 
-The Scanlines switch in Settings gives the screen faint CRT scanlines by drawing every third pixel row 20 percent darker. It is on by default. It does not cover large-digit fonts (4 to 8), smooth fonts or direct image pushes, none of which the menus use; on the 8-bit GPS panel the darkening is only approximate.
+That one is the VaultRF v1 board, the default. For the others, name the target:
 
-On the ESP32-WROOM-32U, CYD and V1 builds, saved settings are not read back at boot (unchanged from the base firmware), so brightness and switches return to defaults after a restart.
+```bash
+pio run -e capy_s3 -t upload
+```
 
-## Replacing the art
+```bash
+pio run -e capy_esp32u -t upload
+```
 
-There are two slots, both 1-bit: `figure` (64x96, home screen) and `splash` (150x150, boot). Put personal images in `art/user/`, run the converter (needs Pillow) and rebuild:
+```bash
+pio run -e cyd -t upload
+```
 
-```sh
+To watch the boot log:
+
+```bash
+pio device monitor
+```
+
+If the upload can't connect, hold BOOT, tap RESET, let go of BOOT and run it again. The libraries are pinned in `platformio.ini`, and it needs Arduino core 2.x (the build file takes care of that).
+
+## SD card
+
+Most tools work without a card. These want one:
+
+| Path on the card | Used by |
+|---|---|
+| `/ducky` | BLE Rubber Ducky scripts. Examples are in [`ducky scripts`](ducky%20scripts) |
+| `/config/wigle.txt` | Your WiGLE API name and token for wardrive uploads. Template: [`wigle.example.txt`](wigle.example.txt) |
+| Captures and logs | Sub-GHz and IR profiles, ESB captures, PCAP files and wardrive logs are written by the tools that make them |
+
+## Make it yours
+
+The figure on the home screen and the boot splash are two 1-bit art slots: `figure` (64x96) and `splash` (150x150). Put your own images in `art/user/`, run the converter (it needs Pillow), and rebuild:
+
+```bash
 python3 tools/art2bitmap.py figure art/user/figure.png --thicken 9 --threshold 100
+```
+
+```bash
 python3 tools/art2bitmap.py splash art/user/splash.png
 ```
 
-The converter writes `ESP32-DIV/VaultArtUser.h`, creating it if needed. That file and `art/user/` are gitignored, and the firmware uses your art in place of the built-in art for each slot present. To go back to the built-in art for a slot:
+The converter flattens the image onto white, scales it to fit, and draws the dark pixels. Your art is written to `ESP32-DIV/VaultArtUser.h`. That file and `art/user/` are ignored by git, so personal art stays on your machine. To go back to the capybara:
 
-```sh
+```bash
 python3 tools/art2bitmap.py --reset figure
 ```
 
-The image is flattened onto white, scaled to fit the slot and centred; dark pixels are drawn.
-
 | Option | Effect |
-|--------|--------|
+|---|---|
 | `--threshold N` | Gray levels below N are drawn (default 128) |
-| `--thicken N` | Widen dark lines before downscaling; N is odd and 3 or more, 0 is off |
-| `--invert` | For light art on a dark background; transparent areas stay blank |
-| `--dither` | Floyd-Steinberg dither; `--threshold` is ignored |
-| `--builtin` | Write the tracked `ESP32-DIV/VaultArt.h` instead; only for regenerating the shipped art |
-| `--reset SLOT` | Remove a slot from `VaultArtUser.h`; the file is deleted when no slot is left |
+| `--thicken N` | Widens dark lines before scaling down. N is odd and 3 or more; 0 is off |
+| `--invert` | For light art on a dark background. Transparent areas stay blank |
+| `--dither` | Floyd-Steinberg dither. `--threshold` is ignored |
+| `--builtin` | Writes the tracked `ESP32-DIV/VaultArt.h` instead. Only for regenerating the shipped art |
+| `--reset SLOT` | Removes a slot from `VaultArtUser.h` |
+
+Other things you might want to change:
+
+- **Name and credits.** The `VAULT_*` defines in `ESP32-DIV/shared.h` set what the splash, the About page and the serial banner say. The same name is what the device calls itself over Bluetooth and Wi-Fi.
+- **Loading animation and menu icon.** The cog turning around the capybara, and the small cog icon, are built from `art/original/splash.png` by `tools/make_gear_art.py`. They do not follow a personal splash image.
+- **The pictures in this README.** `tools/make_readme_art.py` redraws them from the firmware's art and layout.
 
 The shipped art is original, with sources in `art/original/`.
 
-The name and credits on the splash, the About page and the serial banner are the `VAULT_*` defines in `ESP32-DIV/shared.h`: "VaultRF", by hey-its-brian, based on ESP32-DIV by CiferTech.
+## Limits, read these
 
-The same name is used wherever the device identifies itself to others: the Bluetooth device name, the access-point names used by the Wi-Fi features (`VaultRF`, `VaultRF_AP`), the WiGLE export fields and upload user agent, and the sniffer log header. Source file and macro names keep their `ESP32DIV` prefix.
+- **Only the CYD build has been run so far.** The VaultRF v1 and hand-wired targets compile from the same code, and the v1 target uses the board's original display and flash settings, but I have not flashed them with VaultRF yet. Treat the first flash as a test.
+- **The firmware version still reads v1.7.2.** That is the ESP32-DIV release this is based on. "VaultRF v1" is the board, not the firmware.
+- **2.4G and SUBG on the home screen are labels, not measurements.** The other four bars are live.
+- **Settings don't stick on classic ESP32 boards.** On the `capy_esp32u` and `cyd` builds, saved settings are not read back at boot, so brightness and the switches return to their defaults after a restart. This comes from the base firmware.
+- **No battery or card-detect on some boards.** Boards without a battery divider show a full PWR bar and `PWR EXT`. Boards without a card-detect switch show `SD OK` or `SD --` depending on whether the card is mounted.
+- **Scanlines don't cover everything.** Large-digit fonts, smooth fonts and direct image pushes are drawn without them. The menus use none of those.
+- **2.4 GHz Wi-Fi only.** The ESP32 can't hear 5 GHz.
 
-The loading animation (the cog turning around the capybara) and the 16x16 capybara gear menu icon replace the stock skull art. They are built from `art/original/splash.png` by `python3 tools/make_gear_art.py`, which writes `ESP32-DIV/VaultGearArt.h`. They do not follow a personal splash image.
+## What's in the repo
 
-## Compile checks for stock boards
-
-```sh
-pio run -e check_cyd -e check_v1 -e check_v2
+```
+ESP32-DIV/      the firmware (the folder keeps its original name)
+Libraries/      bundled TFT_eSPI and CC1101 libraries, and one display setup per board
+PCB/v1/         VaultRF v1 Gerbers
+Schematic/v1/   VaultRF v1 schematics and parts lists
+Capy/           wiring guides and a hardware self-test for the hand-wired builds
+art/            original art sources, and the pictures in this README
+tools/          art converters and their tests
+ducky scripts/  example scripts for BLE Rubber Ducky
+Graphics/       source images for the small menu icons
 ```
 
-These compile the sketch with the `BOARD_CYD`, `BOARD_ESP32_DIV_V1` and `BOARD_ESP32_DIV_V2` defines, using a Capy TFT_eSPI setup. All three built on 2026-12-23. The images have the wrong display pins for those boards: **do not flash them**. Stock boards are still built the upstream way, with the Arduino IDE and `Libraries/`.
+File and macro names inside the firmware still say `ESP32DIV`. That is on purpose. I'm not hiding where this came from.
 
----
+## License
 
-<div align="center">
+MIT, the same as ESP32-DIV. CiferTech's copyright notice stays in [LICENSE](LICENSE), where it belongs.
 
-  <img src="https://github.com/user-attachments/assets/1f70e8ba-d8be-4889-959a-700294068a3e" alt="ESP32-DIV Banner" width="100%"/>
+## Credits
 
-  <br/>
-  <br/>
+> "If I have seen further, it is by standing on the shoulders of giants."
+> *Isaac Newton*
 
-  <p align="center">
-    <a href="https://github.com/cifertech/ESP32-DIV"><img src="https://img.shields.io/static/v1?label=cifertech&message=ESP32-DIV&color=orange&logo=github"/></a>
-    <a href="https://github.com/cifertech/ESP32-DIV"><img src="https://img.shields.io/github/stars/cifertech/ESP32-DIV?style=social"/></a>
-    <a href="https://github.com/cifertech/ESP32-DIV"><img src="https://img.shields.io/github/forks/cifertech/ESP32-DIV?style=social"/></a>
-    <img src="https://img.shields.io/github/downloads/cifertech/esp32-div/total?color=orange&label=downloads&logo=github"/>
-    <img src="https://img.shields.io/badge/ESP32-Offensive%20%2B%20Defensive-orange?logo=espressif"/>
-    <img src="https://img.shields.io/badge/license-MIT-orange"/>
-  </p>
+VaultRF is based on **ESP32-DIV** by **CiferTech**. Every radio tool in here, and the hardware design of the v1 board, is his work. I changed the interface, the art, the name and the build.
 
-  <p align="center">
-    <a href="https://twitter.com/techcifer"><img src="https://img.shields.io/badge/Twitter-orange?logo=x&logoColor=black"/></a>
-    <a href="https://www.instagram.com/cifertech/"><img src="https://img.shields.io/badge/Instagram-orange?logo=instagram&logoColor=black"/></a>
-    <a href="https://www.youtube.com/c/techcifer"><img src="https://img.shields.io/badge/YouTube-orange?logo=youtube&logoColor=black"/></a>
-    <a href="https://cifertech.net/"><img src="https://img.shields.io/badge/Website-orange?logo=googlechrome&logoColor=black"/></a>
-  </p>
+- ESP32-DIV: [github.com/cifertech/ESP32-DIV](https://github.com/cifertech/ESP32-DIV)
+- ESP32-DIV wiki, with the full story and tutorials for each tool: [github.com/cifertech/ESP32-DIV/wiki](https://github.com/cifertech/ESP32-DIV/wiki)
+- CiferTech: [github.com/cifertech](https://github.com/cifertech) and [cifertech.net](https://cifertech.net/)
+- Support the original author: [patreon.com/cifertech](https://www.patreon.com/cifertech)
 
-</div>
+VaultRF is not affiliated with or endorsed by CiferTech. If you want the original firmware, with its own look, prebuilt binaries and web flasher, go to his repository. If something in VaultRF is broken, open an issue [here](https://github.com/hey-its-brian/VaultRF/issues), not there.
 
-&nbsp;
-
-## 📖 Explore the ESP32-DIV Wiki
-
-Complete project story, in-depth tutorials, and all the features in [Wiki](https://github.com/cifertech/ESP32-DIV/wiki)! From Wi-Fi deauthentication attacks to Sub-GHz signal replay, the Wiki covers everything you need to get started. [Click here to explore now!](https://github.com/cifertech/ESP32-DIV/wiki)
-
-> ⚡ **Skip the IDE**: flash directly from your browser at [cifertech.github.io/ESP32-DIV](https://cifertech.github.io/ESP32-DIV)
-
-<div>&nbsp;</div>
-
-<!-- About the Project -->
-## :star2: About the Project
-ESP32-DIV is an open-source, multi-band wireless toolkit built on the **ESP32-S3**. It covers Wi-Fi, BLE, 2.4GHz, Sub-GHz, IR, RFID/NFC, and GPS. all from a compact handheld device with a touchscreen UI. Whether you're analyzing wireless traffic, testing signal resilience, or building your own RF tools, ESP32-DIV gives you a single platform to do it all.
-
-
-> [!WARNING]
-> This project is intended for **educational and research purposes only**. Use only on networks and devices you own or have explicit permission to test. Unauthorized use may violate local laws.
-
-
-
-
-
-<!-- Features -->
-## :dart: Features
-<details>
-<summary><strong>📡 Wi-Fi</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Packet Monitor | Real-time waterfall graph across all 14 channels; optional PCAP logging to SD |
-| Wi-Fi Scanner | Lists nearby networks with extended details |
-| Beacon Spammer | Broadcasts fake SSIDs (custom or random) |
-| Deauth Attack | Sends deauthentication frames to disrupt client connections |
-| Deauth Detector | Monitors for incoming deauth attacks |
-| Captive Portal | AP + DNS + web server; clone networks and force sign-in pages |
-| Probe Flood | Floods probe requests to stress-test APs |
-| Hidden SSID Revealer | Forces hidden networks to expose their SSID |
-| WPS Scanner | Detects access points with WPS enabled |
-| ARP Scanner | Maps all devices on a network with IP and MAC after joining |
-| Karma Attack | Listens for probe requests and impersonates saved networks to auto-connect devices |
-
-</details>
-<details>
-<summary><strong>🔵 Bluetooth</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| BLE Scanner | Discovers hidden and visible BLE devices |
-| BLE Sniffer | Tracks MAC, RSSI, packet count, and last-seen time |
-| BLE Spoofer | Broadcasts fake BLE advertisements |
-| Sour Apple | Spoof Apple BLE advertisements (e.g., AirDrop popups) |
-| BLE Jammer | Disrupts BLE and classic Bluetooth channels |
-| BLE Rubber Ducky | Acts as a BLE keyboard; executes scripts from `/ducky` on SD |
-| AirTag Spoofer | Broadcasts fake AirTag signals into the Find My network |
-| AirTag Sniffer | Monitors for AirTags in range |
-| Skimmer Detect | Scans for BLE signatures matching known card skimmer profiles |
-
-</details>
-<details>
-<summary><strong>📶 2.4GHz / NRF24</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| 2.4GHz Scanner | Spectrum analyzer across 128 channels (Zigbee, custom RF, etc.) |
-| Protokill | Disrupts Zigbee, Wi-Fi, and other 2.4GHz protocols |
-| ESB Sniffer | Passively captures Enhanced ShockBurst NRF24 packets |
-| ESB Replay | Replays captured ESB packets |
-| MouseJack Scan | Detects vulnerable wireless mice and keyboards |
-| MouseJack Inject | Injects keystrokes into vulnerable wireless receivers |
-
-</details>
-<details>
-<summary><strong>📻 Sub-GHz</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Replay Attack | Captures and replays Sub-GHz commands (e.g., garage doors, remotes) |
-| Sub-GHz Jammer | Disrupts Sub-GHz communication across various bands |
-| Saved Profiles | Stores and manages captured signal profiles |
-| De Bruijn / Brute Force | Cycles through all possible fixed codes for Sub-GHz remotes |
-| Jamming Detector | Receive-only monitor that detects Sub-GHz jamming attacks (e.g. car-fob jamming) |
-
-</details>
-<details>
-<summary><strong>📺 Infrared (IR)</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| IR Replay Attack | Captures real IR presses, visualizes, replays, and saves to SD |
-| IR Saved Profiles | Browses IR captures; preserves signal and carrier frequency |
-| Universal IR Controller | Built-in profiles, SD imports, favorites, and remote-style control |
-
-</details>
-<details>
-<summary><strong>🧲 RFID / NFC</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Card Reader | Reads UID and tag identification |
-| Card Clone | Copies supported writable tags |
-| Dump | Reads sectors/blocks when keys are available |
-| Decode Access | Interprets access bits and ACL-style fields from dumps |
-| Erase | Wipes supported writable tags |
-| Jam Reader | Impedes another reader with RF patterns |
-| Tag Disrupt | Advanced disruption flows for authorized physical tests |
-| Disrupt Emulate | Disruption combined with emulation-style flows |
-
-</details>
-<details>
-<summary><strong>🛰️ GPS</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Wardriver | Logs GNSS position with Wi-Fi/BLE observations to SD |
-| Satellite Scanner | Shows satellites in view, signal strength, and fix diagnostics |
-
-</details>
-<details>
-<summary><strong>🧰 Device & System</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Serial Monitor | Mirrors serial traffic on the TFT for field debugging |
-| SD File Manager | Browses and manages files on the SD card |
-| Update Firmware | Flashes new firmware from SD |
-| Touch Calibrate | Four-corner XPT2046 touchscreen calibration |
-| Settings | Brightness, Scanlines, NeoPixel, background auto-scan |
-
-</details>
-
-<div>&nbsp;</div>
-
-<!-- ESP32-DIV --> 
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/52e5be67-9dc7-4b08-bd2a-0a4e4235cf9d" alt="ESP32-DIV Beta" style="width: 1920px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v2</p>
-    </td>    
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/466ffd1b-9807-47ce-b221-5a6bffc1aa7d" alt="ESP32-DIV Beta" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV Beta</p>
-    </td>    
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/fd8ba7d9-0409-4180-af42-a3e6e82b29b3" alt="ESP32-DIV v1" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v1</p>
-    </td>
-  </tr>
-</table>
-
-<div>&nbsp;</div>
-
-<!-- Hardware Overview --> 
-## 🔧 Hardware Overview
-
-ESP32DIV consists of two boards:
-
-### 🧠 Main Board
-- **ESP32-S3** – Main microcontroller with Wi-Fi and BLE
-- **ILI9341 TFT Display** – 2.8" UI display
-- **LF33** – 3.3V regulator
-- **IP5306** – Lithium battery charging and protection
-- **CP2102** – USB-to-serial for flashing
-- **PCF8574** – I/O expander for buttons
-- **SD Card Slot** – Stores logs and captured signals
-- **Push Buttons** – Navigation and interaction
-- **Antenna Connector** – External antenna support
-- **WS2812 NeoPixels** - Giving better feedback
-- **Buzzer** - It shares a GPIO with the battery voltage divider, so using it is optional.
-
-### 🛡️ Shield
-- **3x NRF24 Modules** – 2.4GHz jamming and spoofing
-- **1x CC1101 Module** – Sub-GHz jamming and replay
-- **Multiple antennas** - Extended range
-- **IR Transceiver** - Capture & replay IR remotes
-
-<div>&nbsp;</div>
-
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/0aeca1bb-9023-43a0-9f62-f89ced53098f" alt="ESP32-DIV Beta" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v2 Main Board</p>
-    </td>    
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/bbfa2c55-02e0-4795-b003-fde06f2d64d9" alt="ESP32-DIV v1" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v2 Shield</p>
-    </td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/b4e3ad5e-4f43-4c08-ae33-d713be0a3855" alt="ESP32-DIV Beta" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v1 Main Board</p>
-    </td>    
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/21f10c62-5e6c-4565-8b86-7b89e24680c3" alt="ESP32-DIV v1" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v1 Shield</p>
-    </td>
-  </tr>
-</table>
-
-
-<div>&nbsp;</div>
-
-<!-- License --> 
-## :warning: License
- 
-Distributed under the MIT License. See LICENSE.txt for more information.
-
-
-
-
-<!-- Support & Contributions -->
-## Support & Contributions
-
-- 💬 Found a bug or have a feature request? Open an [Issue](https://github.com/cifertech/ESP32-DIV/issues)
-- ⭐ Like the project? Star the repo!
-- 🛠 Want to contribute? Fork it and submit a pull request.
-‎
-
-
-<!-- Contact -->
-## Contact 
-
-- Support me on Patreon [patreon.com/cifertech](https://www.patreon.com/cifertech)
-- CiferTech - [@X](https://twitter.com/techcifer) - CiferTech@gmali.com
-- Project Link: [https://github.com/cifertech/ESP32-DIV](https://github.com/cifertech/ESP32-DIV)
-
- 
+VaultRF itself: [github.com/hey-its-brian/VaultRF](https://github.com/hey-its-brian/VaultRF), by [hey-its-brian](https://github.com/hey-its-brian).
