@@ -3128,7 +3128,7 @@ void loop(){
     s.touchYMin = yMax; s.touchYMax = yMin;
 #endif
 
-    bool ok = settingsSave();
+    bool ok = settingsSaveTouchCalibration();
 
     tft.fillScreen(UI_BG);
     tft.setTextColor(ok ? UI.ok : UI.warn, UI_BG);

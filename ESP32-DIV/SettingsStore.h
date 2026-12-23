@@ -41,3 +41,5 @@ const char* settingsBoardProfileId();
 void settingsApplyBoardTouchDefaults();
 bool settingsLoad();
 bool settingsSave();
+/** Saves settings and also keeps the touch calibration in NVS (works with no SD card). */
+bool settingsSaveTouchCalibration();

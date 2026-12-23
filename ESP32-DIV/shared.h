@@ -97,15 +97,41 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 /*──────────────────── Board Selection ────────────────────*/
 // Default is selected in BoardConfig.h. You can also pass a BOARD_* define
 // from your build flags to target a board without editing source.
-#if !defined(BOARD_ESP32_DIV_V2) && !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1)
+#if !defined(BOARD_ESP32_DIV_V2) && !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1) && \
+    !defined(BOARD_CAPY) && !defined(BOARD_CAPY_S3)
 #define BOARD_ESP32_DIV_V2
 #endif
 
-#if (defined(BOARD_ESP32_DIV_V2) + defined(BOARD_CYD) + defined(BOARD_ESP32_DIV_V1)) > 1
-#error "Select only one board: BOARD_ESP32_DIV_V2, BOARD_ESP32_DIV_V1, or BOARD_CYD"
+#if (defined(BOARD_ESP32_DIV_V2) + defined(BOARD_CYD) + defined(BOARD_ESP32_DIV_V1) + \
+     defined(BOARD_CAPY) + defined(BOARD_CAPY_S3)) > 1
+#error "Select only one board: BOARD_ESP32_DIV_V2, BOARD_ESP32_DIV_V1, BOARD_CYD, BOARD_CAPY, or BOARD_CAPY_S3"
 #endif
 
-#if defined(BOARD_CYD)
+#if defined(BOARD_CAPY_S3)
+/* Hand-wired ESP32-S3 DevKitC-1 build. Pins are pre-defined in BoardCapyS3.h
+ * and picked up by the #ifndef guards below. */
+#ifndef ESP32DIV_BOARD_NAME
+#define ESP32DIV_BOARD_NAME "ESP32-DIV Capy S3"
+#endif
+#ifndef HAS_PCF8574_BUTTONS
+#define HAS_PCF8574_BUTTONS 0
+#endif
+#ifndef BOARD_HAS_ESP32S3
+#define BOARD_HAS_ESP32S3 1
+#endif
+#elif defined(BOARD_CAPY)
+/* Hand-wired ESP32-WROOM-32U build. Pins are pre-defined in BoardCapy.h and
+ * picked up by the #ifndef guards below. */
+#ifndef ESP32DIV_BOARD_NAME
+#define ESP32DIV_BOARD_NAME "ESP32-DIV Capy ESP32U"
+#endif
+#ifndef HAS_PCF8574_BUTTONS
+#define HAS_PCF8574_BUTTONS 0
+#endif
+#ifndef BOARD_HAS_ESP32S3
+#define BOARD_HAS_ESP32S3 0
+#endif
+#elif defined(BOARD_CYD)
 #ifndef ESP32DIV_BOARD_NAME
 #define ESP32DIV_BOARD_NAME "CYD ESP32-2432S028R"
 #endif
@@ -136,7 +162,13 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #define BOARD_HAS_ESP32S3 1
 #endif
 #else
-#error "Unknown board: define BOARD_ESP32_DIV_V2, BOARD_ESP32_DIV_V1, or BOARD_CYD"
+#error "Unknown board: define BOARD_ESP32_DIV_V2, BOARD_ESP32_DIV_V1, BOARD_CYD, BOARD_CAPY, or BOARD_CAPY_S3"
+#endif
+
+/* Physical buttons wired straight to GPIOs (BTN_GPIO_* in the board header),
+ * as an alternative to the PCF8574 expander. Buttons pull their pin to GND. */
+#ifndef HAS_GPIO_BUTTONS
+#define HAS_GPIO_BUTTONS 0
 #endif
 
 /* v1 ESP32 has less internal DRAM for static buffers; v2/S3 keeps full sizes. */
@@ -252,6 +284,13 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef TOUCH_SHARES_TFT_SPI
 /* CYD uses a dedicated VSPI touch bus (T_CLK/T_DIN/T_OUT on 25/32/39); TFT stays on HSPI. */
 #define TOUCH_SHARES_TFT_SPI 0
+#endif
+
+#ifndef TOUCH_USES_TFT_SPI_INSTANCE
+/* 1 = XPT2046 is wired to the TFT's SCK/MOSI lines and is driven by the
+ * XPT2046_Touchscreen library through TFT_eSPI's own SPIClass instance
+ * (same raw axes and calibration as the dedicated-bus boards). */
+#define TOUCH_USES_TFT_SPI_INSTANCE 0
 #endif
 
 #if defined(BOARD_CYD)
@@ -391,7 +430,8 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #define SD_SCLK  12
 #endif
 #endif
-#if !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1) && !defined(SD_CD)
+#if !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1) && !defined(BOARD_CAPY) && \
+    !defined(BOARD_CAPY_S3) && !defined(SD_CD)
 #define SD_CD    38
 #endif
 #ifndef SD_CS_PIN

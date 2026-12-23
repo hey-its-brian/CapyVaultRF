@@ -60,7 +60,11 @@ static bool readSharedTouchSample(int16_t& x, int16_t& y, int16_t& z, uint16_t z
 #endif
 
 static void ensureTouchSpiReady() {
-#if !TOUCH_SHARES_TFT_SPI
+#if TOUCH_USES_TFT_SPI_INSTANCE
+  // Touch rides on the TFT's bus: tft.init() already started it. Close any
+  // open TFT write so TFT CS is released before the XPT2046 is selected.
+  tft.endWrite();
+#elif !TOUCH_SHARES_TFT_SPI
   touchscreenSPI.begin(XPT2046_CLK, XPT2046_MISO, XPT2046_MOSI, XPT2046_CS);
 #endif
 }
@@ -99,7 +103,11 @@ void setupTouchscreen() {
   digitalWrite(XPT2046_CS, HIGH);
 #else
   ensureTouchSpiReady();
+#if TOUCH_USES_TFT_SPI_INSTANCE
+  ts.begin(TFT_eSPI::getSPIinstance());
+#else
   ts.begin(touchscreenSPI);
+#endif
   ts.setRotation(TOUCH_ROTATION);
 #endif
 

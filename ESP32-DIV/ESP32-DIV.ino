@@ -508,6 +508,33 @@ static bool s_touchNavHeld[5] = {false, false, false, false, false};
 #if HAS_PCF8574_BUTTONS
 static bool s_pcfButtonLastState[8] = {true, true, true, true, true, true, true, true};
 #endif
+#if HAS_GPIO_BUTTONS
+static bool s_gpioButtonWasDown[8] = {false, false, false, false, false, false, false, false};
+
+/** GPIO wired to a BTN_* id, or -1. Buttons connect their GPIO to GND. */
+static int gpioForButton(int buttonPin) {
+  switch (buttonPin) {
+    case BTN_UP:     return BTN_GPIO_UP;
+    case BTN_DOWN:   return BTN_GPIO_DOWN;
+    case BTN_LEFT:   return BTN_GPIO_LEFT;
+    case BTN_RIGHT:  return BTN_GPIO_RIGHT;
+    case BTN_SELECT: return BTN_GPIO_SELECT;
+    default:         return -1;
+  }
+}
+
+static void initGpioButtons() {
+  static const int ids[5] = {BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT, BTN_SELECT};
+  for (int i = 0; i < 5; ++i) {
+    pinMode(gpioForButton(ids[i]), INPUT_PULLUP);
+  }
+}
+
+static bool isGpioButtonDown(int buttonPin) {
+  const int gpio = gpioForButton(buttonPin);
+  return gpio >= 0 && digitalRead(gpio) == LOW;
+}
+#endif
 static FeatureUI::Button s_touchNavBtns[5];
 static const char* s_touchNavLabels[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
 static constexpr int16_t TOUCH_NAV_BAR_H = (FeatureUI::FOOTER_H * 4) / 5;  // 20% shorter than footer
@@ -733,6 +760,9 @@ bool isPhysicalButtonPressed(int buttonPin) {
     return !pcf.digitalRead(buttonPin);
   }
 #endif
+#if HAS_GPIO_BUTTONS
+  return isGpioButtonDown(buttonPin);
+#endif
   return false;
 }
 
@@ -774,6 +804,17 @@ bool isButtonPressedEdge(int buttonPin) {
     const bool cur = pcf.digitalRead(buttonPin);
     const bool edge = !cur && s_pcfButtonLastState[idx];
     s_pcfButtonLastState[idx] = cur;
+    if (edge) {
+      return true;
+    }
+  }
+#endif
+#if HAS_GPIO_BUTTONS
+  {
+    const int idx = buttonPin % 8;
+    const bool down = isGpioButtonDown(buttonPin);
+    const bool edge = down && !s_gpioButtonWasDown[idx];
+    s_gpioButtonWasDown[idx] = down;
     if (edge) {
       return true;
     }
@@ -4518,7 +4559,9 @@ void setup() {
   tft.setRotation(TFT_ROTATION);
 
   ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RESOLUTION);
+#if BACKLIGHT_PIN >= 0
   ledcAttachPin(BACKLIGHT_PIN, PWM_CHANNEL);
+#endif
   setBrightness(80);
 
   applyThemeToPalette(settings().theme);
@@ -4546,6 +4589,9 @@ void setup() {
   if (!initPcf8574Buttons()) {
     Serial.println("PCF8574 buttons unavailable");
   }
+#elif HAS_GPIO_BUTTONS
+  initGpioButtons();
+  Serial.println("[buttons] direct GPIO buttons enabled");
 #else
   Serial.println("PCF8574 buttons disabled for this board");
 #endif

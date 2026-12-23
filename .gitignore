@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+
+# User-supplied artwork never gets committed
+art/user/

@@ -1,5 +1,6 @@
 #include <ArduinoJson.h>
 #include <SD.h>
+#include <Preferences.h>
 #include "SettingsStore.h"
 #include "utils.h"
 
@@ -34,12 +35,59 @@ const char* settingsBoardProfileId() {
   return TOUCH_PROFILE_ID;
 }
 
+/* Touch calibration is mirrored in NVS so it does not depend on the SD card:
+ * classic ESP32 boards never read settings.json at boot (the SD mount is
+ * deferred there), and any board can be run with no card inserted. It is
+ * tagged with the board's touch profile so a calibration from different
+ * hardware is ignored. A calibration found in settings.json still wins. */
+static const char* const kTouchNvsNamespace = "divtouch";
+
+static bool touchNvsLoad(AppSettings& s) {
+  Preferences prefs;
+  if (!prefs.begin(kTouchNvsNamespace, true)) {
+    return false;
+  }
+  const bool ok = prefs.isKey("xMin") && prefs.isKey("xMax") &&
+                  prefs.isKey("yMin") && prefs.isKey("yMax") &&
+                  prefs.getString("board", "") == TOUCH_PROFILE_ID;
+  if (ok) {
+    s.touchXMin = prefs.getUShort("xMin", s.touchXMin);
+    s.touchXMax = prefs.getUShort("xMax", s.touchXMax);
+    s.touchYMin = prefs.getUShort("yMin", s.touchYMin);
+    s.touchYMax = prefs.getUShort("yMax", s.touchYMax);
+  }
+  prefs.end();
+  return ok;
+}
+
+static bool touchNvsSave(const AppSettings& s) {
+  Preferences prefs;
+  if (!prefs.begin(kTouchNvsNamespace, false)) {
+    return false;
+  }
+  bool ok = prefs.putString("board", TOUCH_PROFILE_ID) > 0;
+  ok = prefs.putUShort("xMin", s.touchXMin) > 0 && ok;
+  ok = prefs.putUShort("xMax", s.touchXMax) > 0 && ok;
+  ok = prefs.putUShort("yMin", s.touchYMin) > 0 && ok;
+  ok = prefs.putUShort("yMax", s.touchYMax) > 0 && ok;
+  prefs.end();
+  return ok;
+}
+
 void settingsApplyBoardTouchDefaults() {
   auto& s = g_settings;
   s.touchXMin = TOUCH_X_MIN;
   s.touchXMax = TOUCH_X_MAX;
   s.touchYMin = TOUCH_Y_MIN;
   s.touchYMax = TOUCH_Y_MAX;
+  touchNvsLoad(s);
+}
+
+bool settingsSaveTouchCalibration() {
+  bool ok = settingsSave();
+  // NVS alone is enough: calibration must work on a build with no SD card in.
+  ok = touchNvsSave(g_settings) || ok;
+  return ok;
 }
 
 static bool settingsTouchSavedForBoard(const StaticJsonDocument<512>& doc) {

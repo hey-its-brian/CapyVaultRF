@@ -1,0 +1,168 @@
+# ESP32-DIV Capy Edition: wiring (ESP32-S3 N16R8)
+
+Hand-wired build on an ESP32-S3-DevKitC-1 style board with an N16R8 module and two USB-C ports.
+
+- Fitted now: 2.8" or 3.2" ILI9341 SPI TFT with XPT2046 touch and SD slot, 3x nRF24L01, 1x CC1101
+- Optional: 5 navigation buttons, wired straight to GPIOs
+- Reserved for later: IR receiver + IR LED, GPS, PN532 RFID/NFC
+- Control: touch (on-screen nav bar), with the buttons as a second way in
+
+Firmware side of this table: [BoardCapyS3.h](../ESP32-DIV/BoardCapyS3.h) and [User_Setup_capy_s3.h](../Libraries/User_Setup_capy_s3.h).
+
+The ESP32-WROOM-32U version of this build is in [WIRING-ESP32U.md](WIRING-ESP32U.md).
+
+![Wiring diagram](wiring-s3.svg)
+
+> [!WARNING]
+> Clone boards do not all use the same pin order. Wire by the GPIO number printed next to each pin, not by its position in the diagram.
+
+## Why not the stock V2 map
+
+- V2 puts the display on GPIO 35, 36 and 37. An N16R8 module uses those three internally for its PSRAM, so they are not available.
+- Several V2 pins double up: IR shares pins with nRF24 #3, and GPS and RFID both land on the CC1101 chip select. That is fine on the V2 PCB with its plug-in shields, but not when everything is fitted at once.
+
+This map keeps the V2 pins that have no conflict (SD, the radio bus, nRF24 #1, most of the CC1101, the display's CS and DC) and moves the rest.
+
+| | Available | Used |
+|---|---|---|
+| Ordinary GPIOs | 24 | 24 |
+| Boot strap and LED pins (3, 45, 46, 48) | 4 | 4, all for buttons |
+
+Left alone on purpose: GPIO 0 (BOOT button), 19 and 20 (native USB port), 43 and 44 (UART USB port), 35 to 37 (PSRAM).
+
+The backlight is wired straight to 3V3, so the brightness setting has no effect.
+
+## Two SPI buses
+
+| Bus | SCK | MOSI | MISO | Devices |
+|---|---|---|---|---|
+| HSPI (display) | 40 | 41 | 42 | TFT, touch |
+| FSPI (radios) | 12 | 11 | 13 | SD, nRF24 x3, CC1101, PN532 (later) |
+
+Every device on a bus joins the same SCK, MOSI and MISO wire. Only the CS, CSN and CE lines are individual.
+
+## Display module (14-pin header + 4-pin SD header)
+
+| TFT module pin | Goes to | Note |
+|---|---|---|
+| VCC | 5V | With jumper J1 open (factory default) the module regulates down to 3.3 V itself. If J1 is bridged, use 3V3 instead. |
+| GND | GND | |
+| CS | GPIO 17 | |
+| RESET | RST | Resets with the ESP32, costs no GPIO |
+| DC | GPIO 16 | |
+| SDI (MOSI) | GPIO 41 | |
+| SCK | GPIO 40 | |
+| LED | 3V3 | Backlight always on |
+| SDO (MISO) | not connected | Must stay off the bus so only the touch chip drives MISO |
+| T_CLK | GPIO 40 | Same wire as SCK |
+| T_CS | GPIO 18 | |
+| T_DIN | GPIO 41 | Same wire as SDI |
+| T_DO | GPIO 42 | |
+| T_IRQ | not connected | |
+| SD_CS | GPIO 10 | |
+| SD_MOSI | GPIO 11 | Radio bus |
+| SD_MISO | GPIO 13 | Radio bus |
+| SD_SCK | GPIO 12 | Radio bus |
+
+## Radios (FSPI)
+
+Shared lines for all four modules: SCK to GPIO 12, MOSI to GPIO 11, MISO to GPIO 13, VCC to 3.3 V, GND to GND.
+
+| Module | Pin | ESP32-S3 |
+|---|---|---|
+| nRF24 #1 | CE | GPIO 15 |
+| nRF24 #1 | CSN | GPIO 4 |
+| nRF24 #2 | CE | GPIO 47 |
+| nRF24 #2 | CSN | GPIO 21 |
+| nRF24 #3 | CE | GPIO 14 |
+| nRF24 #3 | CSN | GPIO 9 |
+| CC1101 | CSN | GPIO 5 |
+| CC1101 | GDO0 | GPIO 6 |
+| CC1101 | GDO2 | GPIO 7 |
+| CC1101 | MISO (GDO1 / SO) | GPIO 13, the shared MISO |
+
+The nRF24 IRQ pins stay unconnected. nRF24 #3 is the one the scanner, ESB and MouseJack tools use on their own, so give it your best antenna.
+
+## Buttons (optional)
+
+Each button connects its GPIO to GND. No resistors: the firmware turns on the internal pull-ups, and a button that is not wired simply reads as not pressed.
+
+| Button | GPIO |
+|---|---|
+| SELECT | 8 |
+| UP | 3 |
+| DOWN | 46 |
+| LEFT | 45 |
+| RIGHT | 48 |
+
+GPIO 3, 45 and 46 are boot strap pins and GPIO 48 drives the onboard RGB LED on most of these boards. They are safe for buttons because a button can only pull its pin low, which is the level the straps want at reset. Do not reuse these four pins for anything that could hold them high.
+
+## Reserved for expansion
+
+Nothing to wire today. The firmware already points at these pins, so each module works as soon as it is connected.
+
+| Module | Signal | ESP32-S3 | Note |
+|---|---|---|---|
+| IR receiver (VS1838B, TSOP38238) | OUT | GPIO 38 | |
+| IR LED | drive | GPIO 39 | Through an NPN or N-MOSFET stage: GPIO 39, 1 k resistor, transistor base |
+| GPS (NEO-6M and similar) | module TX | GPIO 2 | Receive only. The firmware never writes to the GPS, so the module's RX pin stays unconnected. |
+| PN532 (SPI mode) | SS | GPIO 1 | SCK, MOSI, MISO join the radio bus (12, 11, 13). Set the PN532 board's mode switches to SPI. |
+
+## Power
+
+Three nRF24s, a CC1101 and the backlight can draw more than the board's 3.3 V regulator likes, most of all with PA+LNA nRF24 modules (about 115 mA each when transmitting).
+
+- Best: feed the radios from their own 3.3 V regulator (AMS1117-3.3 or similar) off the 5V pin, with all grounds joined.
+- Either way: put a 10 uF to 100 uF capacitor across VCC and GND at each nRF24, as close to the module as you can. Most "nRF24 does nothing" faults are this.
+- Some clone boards only pass USB power to the 5V pin after a solder jumper (often marked IN-OUT) is bridged. If the 5V pin reads 0 V with USB plugged in, that is why.
+
+## Build and flash
+
+Plug into the USB-C port marked UART or COM (the one behind the USB-serial chip), not the one marked USB.
+
+```bash
+pio run -t upload
+```
+
+```bash
+pio device monitor
+```
+
+If the upload cannot connect, hold BOOT, tap RST, release BOOT, and run it again.
+
+Arduino IDE instead: select the `BOARD_CAPY_S3` line in `ESP32-DIV/BoardConfig.h` (already the default in this fork), copy `Libraries/User_Setup_capy_s3.h` over `TFT_eSPI/User_Setup.h`, and use ESP32 core 2.0.x with the patched `platform.txt` from `Libraries/`.
+
+## Self-test firmware
+
+When something does not work, flash the self-test first. It checks every wire the ESP32 drives (shorts, joined wires, modules with no supply voltage), the touch chip, each nRF24 (SPI, then a radio-to-radio link that proves the CE wires and antennas), the CC1101 (SPI, oscillator, both GDO wires) and the SD card. The report is shown on the screen and printed over serial, and repeats every 6 seconds so you can move a wire and watch the line change.
+
+```bash
+cd Capy/selftest
+```
+
+```bash
+pio run -t upload
+```
+
+```bash
+pio device monitor
+```
+
+The wiring scan runs once at power-up, so press RST after changing power wiring. Flashing the self-test replaces the main firmware: flash that again from the repo root when everything passes.
+
+## Bring-up order
+
+Do it in stages so a fault points at one thing.
+
+1. ESP32-S3 + display only. Expect the boot animation, then the main menu.
+   - Garbled, mirrored or wrong colours: the panel is an ST7789, not an ILI9341. Switch the driver lines at the top of `User_Setup_capy_s3.h`.
+   - White screen: check DC (GPIO 16), CS (GPIO 17) and that RESET really reaches RST.
+2. Touch. Tap a menu tile. If taps land in the wrong place, open Settings, Touch Calibrate and tap the four targets. The result is stored in the ESP32's flash and survives reboots, with or without an SD card.
+   - Pointer mirrored so badly that you cannot reach Settings: use the buttons to get there, or swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapyS3.h` and reflash.
+   - No touch response at all: check T_DO on GPIO 42 and T_CS on GPIO 18, and that TFT SDO is not connected.
+3. Buttons, if fitted. Each should move the menu selection.
+4. SD card. Insert a FAT32 card and open the SD file manager.
+5. CC1101. Open Sub-GHz, Replay Attack and press a 433 MHz remote next to it.
+6. nRF24s. Open 2.4GHz Scanner (uses nRF24 #3), then a tool that uses all three.
+
+If an nRF24 or the CC1101 stops the SD card from working, one module is not releasing MISO: check that every CSN line reaches its own GPIO.
