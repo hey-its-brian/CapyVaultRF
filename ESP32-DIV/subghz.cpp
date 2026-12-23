@@ -360,7 +360,7 @@ namespace {
 #define FEATURE_TEXT ORANGE
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE uiWhite()
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
@@ -933,27 +933,27 @@ void updateDisplay() {
 
     const bool fullRedraw = !s_replayDisp.valid;
     if (fullRedraw || s_replayDisp.freqIndex != currentFrequencyIndex) {
-      replayDrawValueCell(50, 20 + yshift, 72, kReplayValueLineH, freqBuf, UI_WARN);
+      replayDrawValueCell(50, 20 + yshift, 72, kReplayValueLineH, freqBuf, UI_ICON);
       s_replayDisp.freqIndex = currentFrequencyIndex;
     }
     if (fullRedraw || s_replayDisp.modeState != modeState) {
-      replayDrawValueCell(175, 20 + yshift, 40, kReplayValueLineH, modeBuf, UI_WARN);
+      replayDrawValueCell(175, 20 + yshift, 40, kReplayValueLineH, modeBuf, UI_ICON);
       s_replayDisp.modeState = modeState;
     }
     if (fullRedraw || s_replayDisp.bitLength != receivedBitLength) {
-      replayDrawValueCell(50, 35 + yshift, 40, kReplayValueLineH, bitBuf, UI_WARN);
+      replayDrawValueCell(50, 35 + yshift, 40, kReplayValueLineH, bitBuf, UI_ICON);
       s_replayDisp.bitLength = receivedBitLength;
     }
     if (fullRedraw || s_replayDisp.rssi != rssi) {
-      replayDrawValueCell(170, 35 + yshift, 48, kReplayValueLineH, rssiBuf, UI_WARN);
+      replayDrawValueCell(170, 35 + yshift, 48, kReplayValueLineH, rssiBuf, UI_ICON);
       s_replayDisp.rssi = rssi;
     }
     if (fullRedraw || s_replayDisp.protocol != receivedProtocol) {
-      replayDrawValueCell(170, 20 + yshift, 40, kReplayValueLineH, ptcBuf, UI_WARN);
+      replayDrawValueCell(170, 20 + yshift, 40, kReplayValueLineH, ptcBuf, UI_ICON);
       s_replayDisp.protocol = receivedProtocol;
     }
     if (fullRedraw || s_replayDisp.value != receivedValue) {
-      replayDrawValueCell(50, 50 + yshift, 180, kReplayValueLineH, valBuf, UI_WARN);
+      replayDrawValueCell(50, 50 + yshift, 180, kReplayValueLineH, valBuf, UI_ICON);
       s_replayDisp.value = receivedValue;
     }
 
@@ -1772,7 +1772,7 @@ static void ensurePageCache() {
 static void drawHeaderLine() {
   const int hy = PROFILE_HEADER_Y;
   tft.fillRect(LIST_X, hy, LIST_W, PROFILE_HEADER_H, TFT_BLACK);
-  tft.setTextColor(UI_WARN, TFT_BLACK);
+  tft.setTextColor(UI_ICON, TFT_BLACK);
   tft.setCursor(LIST_X, hy);
   tft.printf("Profile %d/%d", (int)currentProfileIndex + 1, (int)sdTotalProfiles);
 }
@@ -1844,7 +1844,7 @@ static void drawRow(uint16_t pageStart, uint8_t row) {
   int y = LIST_Y + (row * ROW_H);
 
   uint16_t bg = isSel ? DARK_GRAY : TFT_BLACK;
-  uint16_t fg = isSel ? UI_WARN : UI_DIM_TEXT;
+  uint16_t fg = isSel ? UI_ICON : UI_DIM_TEXT;
   tft.fillRect(LIST_X, y, LIST_W, ROW_H - 1, bg);
   tft.setTextColor(fg, bg);
   tft.setCursor(LIST_X + 2, y + 4);
@@ -2507,7 +2507,7 @@ static void jammerDrawStaticChrome() {
 static void jammerDrawProgressBar(int progress) {
   tft.fillRect(0, kJammerProgressY, 240, 4, TFT_BLACK);
   if (progress > 0) {
-    tft.fillRect(0, kJammerProgressY, progress, 4, UI_WARN);
+    tft.fillRect(0, kJammerProgressY, progress, 4, UI_ICON);
   }
 }
 
@@ -2554,14 +2554,14 @@ void updateDisplay() {
     if (fullRedraw || s_jammerDisp.freqMHz100 != freqKey ||
         s_jammerDisp.autoMode != autoMode) {
       jammerDrawValueCell(40, 22 + kJammerYSHIFT, 96, kJammerValueLineH, freqBuf,
-                          autoMode ? UI_WARN : UI_TEXT);
+                          autoMode ? UI_ICON : UI_TEXT);
       s_jammerDisp.freqMHz100 = freqKey;
       s_jammerDisp.autoMode = autoMode;
     }
 
     if (fullRedraw || s_jammerDisp.continuousMode != continuousMode) {
       jammerDrawValueCell(165, 22 + kJammerYSHIFT, 40, kJammerValueLineH, modeBuf,
-                          continuousMode ? UI_WARN : UI_TEXT);
+                          continuousMode ? UI_ICON : UI_TEXT);
       s_jammerDisp.continuousMode = continuousMode;
     }
 
@@ -4032,7 +4032,7 @@ static void jdDrawStatusBox(bool jam, bool activity) {
   }
   s_statusState = st;
 
-  uint16_t bg = jam ? ORANGE : (activity ? UI_WARN : UI_OK);
+  uint16_t bg = jam ? V_ALERT : (activity ? UI_WARN : UI_OK);
   uint16_t fg = (jam || activity) ? TFT_BLACK : UI_FG;
   const char* s = jam ? "JAMMING DETECTED" : (activity ? "ACTIVITY" : "CLEAR");
 
@@ -4092,7 +4092,7 @@ static void jdDrawWaveform(bool jam, bool activity) {
     return;
   }
 
-  const uint16_t waveColor = jam ? ORANGE : (activity ? UI_WARN : UI_OK);
+  const uint16_t waveColor = jam ? V_ALERT : (activity ? UI_WARN : UI_OK);
 
   if (s_waveHasPrev) {
     for (int x = 0; x < plotW - 1; x++) {

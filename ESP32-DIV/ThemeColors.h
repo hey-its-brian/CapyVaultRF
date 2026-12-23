@@ -13,6 +13,13 @@
 #define DARK_GRAY uiDarkGray()
 #undef LIGHT_GRAY
 #define LIGHT_GRAY uiLightGray()
+#undef GREEN
+#define GREEN uiGreen()
+
+#undef TFT_GREEN
+#define TFT_GREEN GREEN
+#undef TFT_GREENYELLOW
+#define TFT_GREENYELLOW GREEN
 
 #undef TFT_WHITE
 #define TFT_WHITE uiWhite()

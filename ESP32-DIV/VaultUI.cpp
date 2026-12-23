@@ -16,6 +16,7 @@ uint16_t uiDarkGray()  { return vaultActive() ? V_DIM    : 0x4208; }
 uint16_t uiLightGray() { return vaultActive() ? V_MID    : 0xC618; }
 uint16_t uiTint(uint16_t stock) { return vaultActive() ? V_MID : stock; }
 uint16_t uiOnAccent()  { return vaultActive() ? V_BG     : 0xFFFF; }
+uint16_t uiGreen()     { return vaultActive() ? V_BRIGHT : 0xB721; }
 
 void vaultBar(int x, int y, int w, int h, uint8_t pct) {
   const int SEG = 5;

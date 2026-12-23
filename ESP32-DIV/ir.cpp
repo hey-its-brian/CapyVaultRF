@@ -451,10 +451,10 @@ static void irUpdateStatusPanel(bool force = false) {
   irDrawStaticStatusLines();
   irDrawStatusLineIfChanged(4, "Repeat: " + String((unsigned)s_repeat) +
                             "   Auto: " + String(s_autoTx ? "ON" : "OFF"),
-                            s_autoTx ? UI_WARN : UI_DIM_TEXT);
+                            s_autoTx ? UI_ICON : UI_DIM_TEXT);
 
   if (!s_hasCapture) {
-    irDrawStatusLineIfChanged(0, "State: Listening", UI_WARN);
+    irDrawStatusLineIfChanged(0, "State: Listening", UI_ICON);
     irDrawStatusLineIfChanged(1, "Type: --", UI_DIM_TEXT);
     irDrawStatusLineIfChanged(2, "Key: --", UI_DIM_TEXT);
     irDrawStatusLineIfChanged(3, "Raw: --", UI_DIM_TEXT);
@@ -571,7 +571,7 @@ static void redrawScopePlotOnly() {
     uint16_t idx = (uint16_t)((s_scopePos + x) % 240);
     bool levelHigh = (s_scope[idx] != 0);
     int y = levelHigh ? highY : lowY;
-    tft.drawPixel(px0 + x, y, levelHigh ? UI_WARN : UI_OK);
+    tft.drawPixel(px0 + x, y, levelHigh ? UI_ICON : UI_OK);
     if (x > 0) {
       uint16_t pidx = (uint16_t)((s_scopePos + x - 1) % 240);
       bool prevHigh = (s_scope[pidx] != 0);
@@ -603,7 +603,7 @@ static void redrawWaveformPlotOnly() {
   const uint16_t colGridMajor = UI_LINE;
   const uint16_t colGridMinor = kIrGridColor;
   const uint16_t colMark      = UI_OK;
-  const uint16_t colSpace     = UI_WARN;
+  const uint16_t colSpace     = UI_ICON;
   const uint16_t colText      = UI_DIM_TEXT;
 
   tft.startWrite();
@@ -925,7 +925,7 @@ static void runUI() {
             s_autoTx = !s_autoTx;
             s_lastAutoMs = 0;
             s_contentDirty = true;
-            irPrint(String("[*] Auto ") + (s_autoTx ? "ON" : "OFF"), s_autoTx ? UI_WARN : UI_DIM_TEXT, false);
+            irPrint(String("[*] Auto ") + (s_autoTx ? "ON" : "OFF"), s_autoTx ? UI_ICON : UI_DIM_TEXT, false);
             irUpdateStatusPanel(true);
           } else {
             irPrint("[!] No capture for auto", UI_DIM_TEXT, false);
@@ -983,7 +983,7 @@ static void tryReplay() {
 
   s_recv.disableIRIn();
   irPrint("[!] Sending...", UI_TEXT, false);
-  irDrawStatusLineIfChanged(0, "State: Sending", UI_WARN);
+  irDrawStatusLineIfChanged(0, "State: Sending", UI_ICON);
 
   for (uint8_t i = 0; i < s_repeat; i++) {
     s_send.sendRaw(s_raw, s_rawLen, kKhz);
@@ -991,7 +991,7 @@ static void tryReplay() {
   }
 
   if (!s_autoTx) {
-    irPrint("[+] Send done", UI_WARN, false);
+    irPrint("[+] Send done", UI_ICON, false);
   }
 
   delay(50);
@@ -1209,7 +1209,7 @@ void setup() {
   irEnsurePlotLayout();
   irDrawGraphChrome();
   irUpdateStatusPanel(true);
-  irPrint("[+] IR Record ready", UI_WARN, false);
+  irPrint("[+] IR Record ready", UI_ICON, false);
   irPrint("[*] Point remote and press", UI_DIM_TEXT, false);
   irRedrawNavChrome();
   s_contentDirty = false;

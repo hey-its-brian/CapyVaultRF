@@ -137,27 +137,27 @@ static void drawNotificationInternal(const char* title, const char* message, boo
         notifY = 4;
     }
 
-    tft.fillRect(notifX, notifY, notifWidth, notifHeight, LIGHT_GRAY);
-    tft.drawRect(notifX, notifY, notifWidth, notifHeight, DARK_GRAY);
-    tft.fillRect(notifX, notifY, notifWidth, 20, BLUE);
+    tft.fillRect(notifX, notifY, notifWidth, notifHeight, V_BG);
+    tft.fillRect(notifX, notifY, notifWidth, 20, V_DIM);
+    tft.drawRect(notifX, notifY, notifWidth, notifHeight, V_BRIGHT);
 
-    tft.setTextColor(WHITE, BLUE);
+    tft.setTextColor(V_BRIGHT, V_DIM);
     tft.setTextSize(1);
     tft.setCursor(notifX + 6, notifY + 5);
     tft.print(title);
 
     closeButtonX = notifX + notifWidth - closeButtonSize - 6;
     closeButtonY = notifY + 3;
-    tft.fillRect(closeButtonX, closeButtonY, closeButtonSize, closeButtonSize, RED);
-    tft.setTextColor(WHITE, RED);
+    tft.fillRect(closeButtonX, closeButtonY, closeButtonSize, closeButtonSize, V_WARN);
+    tft.setTextColor(V_BG, V_WARN);
     tft.setCursor(closeButtonX + 5, closeButtonY + 4);
     tft.print("X");
 
     int messageBoxX = notifX + 5;
     int messageBoxY = notifY + 25;
     const int messageBoxDrawH = notifHeight - topBand - footH;
-    tft.fillRect(messageBoxX, messageBoxY, messageBoxWidth, messageBoxDrawH, WHITE);
-    tft.setTextColor(BLACK, WHITE);
+    tft.fillRect(messageBoxX, messageBoxY, messageBoxWidth, messageBoxDrawH, V_BG);
+    tft.setTextColor(V_MID, V_BG);
 
     {
       const int maxY = messageBoxY + messageBoxDrawH - lineH;
@@ -201,33 +201,17 @@ static void drawNotificationInternal(const char* title, const char* message, boo
       saveButtonX = notifX + notifWidth - 10 - saveButtonWidth;
       okButtonY = saveButtonY = btnY;
 
-      tft.fillRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, GRAY);
-      tft.drawRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, DARK_GRAY);
-      tft.drawLine(okButtonX, okButtonY, okButtonX + okButtonWidth, okButtonY, WHITE);
-      tft.drawLine(okButtonX, okButtonY, okButtonX, okButtonY + okButtonHeight, WHITE);
-      tft.setTextColor(BLACK, GRAY);
-      tft.setCursor(okButtonX + 28, okButtonY + 5);
-      tft.print("OK");
-
-      tft.fillRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, GREEN);
-      tft.drawRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, DARK_GRAY);
-      tft.drawLine(saveButtonX, saveButtonY, saveButtonX + saveButtonWidth, saveButtonY, WHITE);
-      tft.drawLine(saveButtonX, saveButtonY, saveButtonX, saveButtonY + saveButtonHeight, WHITE);
-      tft.setTextColor(BLACK, GREEN);
-      tft.setCursor(saveButtonX + 18, saveButtonY + 5);
-      tft.print("SAVE");
+      FeatureUI::drawButtonRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight,
+                                "OK", FeatureUI::ButtonStyle::Secondary);
+      FeatureUI::drawButtonRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight,
+                                "SAVE", FeatureUI::ButtonStyle::Primary);
     } else {
       okButtonWidth = 72;
       okButtonHeight = 20;
       okButtonX = notifX + (notifWidth - okButtonWidth) / 2;
       okButtonY = btnY;
-      tft.fillRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, GRAY);
-      tft.drawRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, DARK_GRAY);
-      tft.drawLine(okButtonX, okButtonY, okButtonX + okButtonWidth, okButtonY, WHITE);
-      tft.drawLine(okButtonX, okButtonY, okButtonX, okButtonY + okButtonHeight, WHITE);
-      tft.setTextColor(BLACK, GRAY);
-      tft.setCursor(okButtonX + 28, okButtonY + 5);
-      tft.print("OK");
+      FeatureUI::drawButtonRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight,
+                                "OK", FeatureUI::ButtonStyle::Secondary);
     }
 
     notificationVisible = true;
@@ -358,19 +342,26 @@ void drawButtonRect(int x, int y, int w, int h,
   uint16_t edge = btnBorder(style, disabled);
   uint16_t txt  = btnText(style, disabled);
 
+  bool doubleEdge = false;
   if (vaultActive()) {
-    // Square outline, inverted while pressed, amber for Danger.
+    // Square outline (double and bright for Primary), inverted while pressed,
+    // amber for Danger.
     r = 0;
     const bool danger = (style == ButtonStyle::Danger);
     const uint16_t ink = disabled ? V_DIM : (danger ? V_WARN : V_BRIGHT);
     const bool inverted = pressed && !disabled;
     fill = inverted ? ink : V_BG;
-    edge = inverted ? ink : ((danger && !disabled) ? V_WARN : V_DIM);
+    const bool primary = (style == ButtonStyle::Primary) && !disabled;
+    edge = inverted ? ink : ((danger && !disabled) ? V_WARN : (primary ? V_BRIGHT : V_DIM));
     txt  = inverted ? V_BG : ink;
+    doubleEdge = primary && !inverted;
   }
 
   tft.fillRoundRect(x, y, w, h, r, fill);
   tft.drawRoundRect(x, y, w, h, r, edge);
+  if (doubleEdge) {
+    tft.drawRect(x + 1, y + 1, w - 2, h - 2, V_BRIGHT);
+  }
 
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(txt, fill);
@@ -1686,11 +1677,11 @@ static void drawCardStatic(int i, bool selected) {
   tft.fillRect(0, r.y, SCREEN_W, r.h, UI_BG);
 
   if (selected) {
-    tft.fillRect(0, r.y, 3, r.h, UI.accent);
+    tft.fillRect(0, r.y, 3, r.h, V_BRIGHT);
   }
 
   setLabelFont();
-  tft.setTextColor(textDim, UI_BG);
+  tft.setTextColor(selected ? V_BRIGHT : textDim, UI_BG);
   int ty = r.y + (r.h/2 - 6);
   tft.setCursor(r.x, ty);
   tft.print(items[i]);

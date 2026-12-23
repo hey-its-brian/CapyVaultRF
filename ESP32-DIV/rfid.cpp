@@ -896,7 +896,7 @@ static char s_dynPrev2[72];
 static char s_dynPrevAux[72];
 static char s_dynPrevPill[16];
 static char s_dynPillLabel[16] = "LIVE";
-static uint16_t s_dynPillColor = UI_WARN;
+static uint16_t s_dynPillColor = UI_ICON;
 
 static unsigned s_listenSec = 0xFFFFFFFFu;
 static uint8_t s_listenSpin = 0;
@@ -1214,7 +1214,7 @@ static void rfidListenTick(const char* statusLine, unsigned long t0) {
 static void rfidShellListen(const char* title, const char* footerLabel, const char* infoBody) {
   rfidListenShellReset();
   rfidDynClearPrev();
-  rfidSetDynamicPill("SCAN", UI_WARN);
+  rfidSetDynamicPill("SCAN", UI_ICON);
   rfidFeatureSetup(title);
   rfidSetDetailBoxVisible(false);
   const char* sub = (s_pn532VerStr[0] != '\0') ? s_pn532VerStr : nullptr;

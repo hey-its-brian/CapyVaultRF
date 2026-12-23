@@ -10,7 +10,7 @@ namespace {
 #endif
 
 static inline uint16_t KB_BG()     { return FEATURE_BG; }
-static inline uint16_t KB_SURF()   { return UI_FG; }
+static inline uint16_t KB_SURF()   { return DARK_GRAY; }
 static inline uint16_t KB_BORDER() { return FEATURE_TEXT; }
 static inline uint16_t KB_TEXT()   { return WHITE; }
 static inline uint16_t KB_WARN()   { return UI_WARN; }
@@ -318,13 +318,13 @@ OnScreenKeyboardResult showOnScreenKeyboard(const OnScreenKeyboardConfig& cfg,
           char c = rowStr[col];
 
           tft.fillRect(x, y, KEY_W, KEY_H, KB_BORDER());
-          tft.setTextColor(KB_TEXT(), KB_BORDER());
+          tft.setTextColor(uiOnAccent(), KB_BORDER());
           tft.setTextSize(1);
           tft.setCursor(x + 6, y + 5);
           if (useStandard && kbIsModifierKeyAt(row, col, len, c)) {
             kbDrawKeyLabel(c, x, y, upperCase, symbolMode, row, col, len);
           } else if (c == ' ') {
-            tft.drawRect(x + 4, y + KEY_H - 6, KEY_W - 8, 2, KB_TEXT());
+            tft.drawRect(x + 4, y + KEY_H - 6, KEY_W - 8, 2, uiOnAccent());
           } else {
             tft.print(c);
           }

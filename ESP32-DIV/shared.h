@@ -4,8 +4,7 @@
 #include "BoardConfig.h"
 
 /*──────────────────── Colors ────────────────────*/
-const uint16_t BLUE = 0x001F, RED = 0xF800,
-               GREEN  = 0xB721, BLACK = 0x0000;
+const uint16_t BLUE = 0x001F, RED = 0xF800, BLACK = 0x0000;
 
 // Theme-aware colors: WHITE, GRAY and friends are macros over these (see
 // ThemeColors.h, included at the bottom of this file).
@@ -16,19 +15,11 @@ uint16_t uiDarkGray();
 uint16_t uiLightGray();
 uint16_t uiTint(uint16_t stock);  // blue shades: V_MID under Vault, else stock
 uint16_t uiOnAccent();            // text on an accent fill: black under Vault, else white
+uint16_t uiGreen();               // GREEN, TFT_GREEN and UI_OK
 
 uint16_t uiUniversalColor();
 #define ORANGE uiUniversalColor()
                
-#ifdef TFT_GREEN
-#undef TFT_GREEN
-#endif
-#define TFT_GREEN GREEN
-#ifdef TFT_GREENYELLOW
-#undef TFT_GREENYELLOW
-#endif
-#define TFT_GREENYELLOW GREEN
-
 #define BG_Dark        0x20e4
 #define BG_Light       0xf7de
 #define FG_Dark        0x3166

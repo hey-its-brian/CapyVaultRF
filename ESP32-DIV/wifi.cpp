@@ -35,7 +35,7 @@ namespace Deauther {
 #define FEATURE_TEXT ORANGE
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE uiWhite()
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
@@ -974,7 +974,7 @@ static void spamDrawIdleHint() {
   }
   tft.setTextFont(1);
   tft.setTextSize(1);
-  tft.setTextColor(UI_WARN, TFT_BLACK);
+  tft.setTextColor(UI_ICON, TFT_BLACK);
   tft.setCursor(2, 30 + y_offset);
   tft.print("[!] Press [UP] to start");
 }
@@ -1093,7 +1093,7 @@ void output() {
     tft.print(text);
   };
 
-  printLine(30 + y_offset, UI_WARN, "[!] Preparing");
+  printLine(30 + y_offset, UI_ICON, "[!] Preparing");
   for (int i = 0; i < 3; i++) {
     if (spamYFits(30 + y_offset, 10)) {
       tft.print(".");
@@ -1115,7 +1115,7 @@ void output() {
   }
   delay(200);
 
-  printLine(70 + y_offset, UI_WARN, "[!] SSID list ready");
+  printLine(70 + y_offset, UI_ICON, "[!] SSID list ready");
   delay(150);
 
   printLine(80 + y_offset, UI_WARN, "[!] Cycling all SSIDs");
@@ -1612,7 +1612,7 @@ void checkButtonPress() {
   if (!stopScan) {
     stopScan = true;
     displayPrint("[!] Scanning Stopped", UI_WARN, true);
-    displayPrint("[!] Press [Select] to Exit", UI_WARN, false);
+    displayPrint("[!] Press [Select] to Exit", UI_ICON, false);
   } else {
     exitMode = true;
   }
@@ -1854,7 +1854,7 @@ void runUI() {
             switch (activeIcon) {
                 case 0:
                     displayPrint("[!] Scanning Stopped", UI_WARN, true);
-                    displayPrint("[!] Press [Select] to Exit", UI_WARN, false);
+                    displayPrint("[!] Press [Select] to Exit", UI_ICON, false);
                     stopScan = true;
                     animationState = 0;
                     activeIcon = -1;
@@ -3370,7 +3370,7 @@ static void cpCloneDrawNetworkList(int count, const int* idx, int selectedIdx, b
 
 static void cpCloneDrawScanning() {
   cpDrawCloneFrame("Scanning...", "Looking for nearby APs");
-  loading(100, UI_WARN, 0, 0, 3, true);
+  loading(100, UI_ICON, 0, 0, 3, true);
 }
 
 static void cpCloneDrawEmpty() {
@@ -8923,7 +8923,7 @@ static void clearLearned() {
   s_probeFrames = 0;
   s_namedProbes = 0;
   s_apSsid[0] = '\0';
-  logLine("[*] Cleared learned SSIDs", UI_WARN);
+  logLine("[*] Cleared learned SSIDs", UI_ICON);
   s_headerDirty = true;
   updateHeader(true);
 }

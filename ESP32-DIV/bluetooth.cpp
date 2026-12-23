@@ -16,7 +16,7 @@
 #define FEATURE_TEXT ORANGE
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE uiWhite()
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
@@ -3362,7 +3362,7 @@ void blejamSetup() {
   pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
 #endif
 
-  Print("[+] System Ready!", UI_WARN, true);
+  Print("[+] System Ready!", UI_ICON, true);
   redrawTouchButtonBar();
 }
 
@@ -4276,7 +4276,7 @@ void calibrateBackgroundNoise() {
     }
   }
 
-  Print("[+] Calibrate done  Ch" + String(maxNoiseCh) + " " + scannerChannelGHzText(maxNoiseCh) + "GHz", UI_WARN, false);
+  Print("[+] Calibrate done  Ch" + String(maxNoiseCh) + " " + scannerChannelGHzText(maxNoiseCh) + "GHz", UI_ICON, false);
 }
 
 void scan() {
@@ -4310,7 +4310,7 @@ void scan() {
     }
   }
   if (peakHits > 0) {
-    Print("[+] Scan done  " + String(active) + " hit(s)  peak Ch" + String(peakCh), UI_WARN, false);
+    Print("[+] Scan done  " + String(active) + " hit(s)  peak Ch" + String(peakCh), UI_ICON, false);
   } else {
     Print("[*] Scan done  no carriers", UI_DIM_TEXT, false);
   }
@@ -4815,7 +4815,7 @@ static void scannerUpdateBarColumn(int ch, int newPx, int oldPx) {
     scannerRestoreColumnDecor(x);
   }
   if (newPx > oldPx) {
-    tft.fillRect(x, s_plot.plotBottom - newPx, 1, newPx - oldPx, UI_WARN);
+    tft.fillRect(x, s_plot.plotBottom - newPx, 1, newPx - oldPx, UI_ICON);
   }
   s_prevBarPx[ch] = (uint8_t)newPx;
 }
@@ -4938,7 +4938,7 @@ void scannerSetup() {
   scannerDrawStatusLineIfChanged(2, "Strength: --", UI_DIM_TEXT);
   scannerDrawStatusLineIfChanged(3, "Active: 0 channel(s)", UI_DIM_TEXT);
   scannerDrawStaticStatusLines();
-  Print("[+] Scanner ready", UI_WARN, false);
+  Print("[+] Scanner ready", UI_ICON, false);
   redrawTouchButtonBar();
 
   SPI.begin(NRF24_SPI_SCK, NRF24_SPI_MISO, NRF24_SPI_MOSI, NRF24_SPI_SS);
@@ -5271,7 +5271,7 @@ void prokillSetup() {
   pcf.pinMode(BTN_SELECT, INPUT_PULLUP);
 #endif
 
-  Print("[+] System Ready!", UI_WARN, true);
+  Print("[+] System Ready!", UI_ICON, true);
   redrawTouchButtonBar();
 }
 
@@ -6021,7 +6021,7 @@ static void esbToggleHop() {
     s_hopIndex = 0;
     s_channel = kHopChannels[0];
     esbApplyChannel(s_channel);
-    esbAppendLogLine("[*] Hop enabled", UI_WARN);
+    esbAppendLogLine("[*] Hop enabled", UI_ICON);
   } else {
     esbAppendLogLine("[*] Fixed channel", UI_DIM_TEXT);
   }
@@ -6221,7 +6221,7 @@ void esbSnifferSetup() {
 
   runUI();
   esbDrawTextBoxes();
-  esbAppendLogLine("[+] ESB sniffer ready", UI_WARN);
+  esbAppendLogLine("[+] ESB sniffer ready", UI_ICON);
   s_esbStatusDirty = true;
   esbFlushUi(true);
   redrawTouchButtonBar();
@@ -7075,7 +7075,7 @@ void esbReplaySetup() {
 
   runUI();
   rpDrawTextBoxes();
-  rpAppendLog("[+] ESB Replay ready", UI_WARN);
+  rpAppendLog("[+] ESB Replay ready", UI_ICON);
   rpAppendLog("[*] Tap Select or Prev/Next", UI_DIM_TEXT);
   s_selDirty = true;
   s_statusDirty = true;
@@ -7961,7 +7961,7 @@ void mouseJackSetup() {
 
   runUI();
   mjDrawTextBoxes();
-  mjAppendLogLine("[+] MouseJack Scan ready", UI_WARN);
+  mjAppendLogLine("[+] MouseJack Scan ready", UI_ICON);
   mjAppendLogLine("[*] Hopping Unifying channels", UI_DIM_TEXT);
   s_mjStatusDirty = true;
   mjFlushUi(true);
@@ -8467,7 +8467,7 @@ static void injStartScan() {
   s_hopIndex = 0;
   s_channel = kInjChannels[0];
   injConfigureRx(0);
-  injAppendLog("[+] Scanning for Unifying HID", UI_WARN);
+  injAppendLog("[+] Scanning for Unifying HID", UI_ICON);
   s_statusDirty = true;
   injFlushUi(true);
 }
@@ -8822,7 +8822,7 @@ void mouseJackInjectSetup() {
 
   runUI();
   injDrawTextBoxes();
-  injAppendLog("[+] MouseJack Inject ready", UI_WARN);
+  injAppendLog("[+] MouseJack Inject ready", UI_ICON);
   if (s_targetCount > 0) {
     injAppendLog(String("[*] Imported ") + String(s_targetCount) + " from scanner", UI_OK);
   } else {
@@ -9042,8 +9042,8 @@ private:
       tft.setTextColor(textColor, TFT_BLACK);
       tft.setCursor(5, y + 2);
       tft.print(displayLines[i].text);
-      if (displayLines[i].originalColor == ORANGE && !displayLines[i].isAlert) {
-        tft.drawRect(3, y, tft.width() - 6, LINE_HEIGHT - 2, ORANGE);
+      if (displayLines[i].originalColor == UI_WARN && !displayLines[i].isAlert) {
+        tft.drawRect(3, y, tft.width() - 6, LINE_HEIGHT - 2, UI_WARN);
       }
       if (i < visibleLines - 1 && !displayLines[i + 1].text.isEmpty() &&
           displayLines[i].type != displayLines[i + 1].type && snifferLineFits(i + 1)) {
@@ -9092,7 +9092,7 @@ private:
         if (device.display && !device.jammingAlerted) {
           String protocol = device.isBLE ? "BLE" : "BT";
           addLine(String(lineNumber++) + " -> Jamming Suspected (" + protocol + "): " + device.mac + " T:" + String(timestamp),
-                  ORANGE, true, MessageType::ALERT);
+                  UI_WARN, true, MessageType::ALERT);
           device.jammingAlerted = true;
         }
       }
@@ -9102,7 +9102,7 @@ private:
       suspiciousCount++;
       if (device.display) {
         addLine(String(lineNumber++) + " -> MAC Spoofing Suspected (BLE): " + device.mac + " T:" + String(timestamp),
-                ORANGE, true, MessageType::ALERT);
+                UI_WARN, true, MessageType::ALERT);
       }
     }
   }
@@ -9149,13 +9149,13 @@ private:
       if (isBLE && !device.deviceName.isEmpty()) line += " N:" + device.deviceName.substring(0, 6);
       if (isBLE && !device.serviceUUID.isEmpty()) line += " U:" + device.serviceUUID.substring(0, 8);
       line += " T:" + String(timestamp).substring(0, 6);
-      addLine(line, device.isSuspicious ? ORANGE : GREEN, false, MessageType::DEVICE);
+      addLine(line, device.isSuspicious ? UI_WARN : GREEN, false, MessageType::DEVICE);
     }
     deviceCount++;
     if (newDevicesThisScan > Config::maxNewDevices && device.display) {
       String protocol = isBLE ? "BLE" : "BT";
       addLine(String(lineNumber++) + " -> Flooding Detected (" + protocol + ") T:" + String(timestamp),
-              ORANGE, true, MessageType::ALERT);
+              UI_WARN, true, MessageType::ALERT);
     }
   }
 
@@ -9169,7 +9169,7 @@ private:
         suspiciousCount++;
         if (device.display) {
           addLine(String(lineNumber++) + " -> Beacon Spoofing (BLE): " + device.mac + " T:" + String(timestamp),
-                  ORANGE, true, MessageType::ALERT);
+                  UI_WARN, true, MessageType::ALERT);
         }
       }
     }
@@ -9181,7 +9181,7 @@ private:
     suspiciousCount++;
     if (device.display) {
       addLine(String(lineNumber++) + " -> Malformed Packet (BLE): " + device.mac + " T:" + String(timestamp),
-              ORANGE, true, MessageType::ALERT);
+              UI_WARN, true, MessageType::ALERT);
     }
   }
 
@@ -9194,7 +9194,7 @@ private:
         if (device.display) {
           String protocol = device.isBLE ? "BLE" : "BT";
           addLine(String(lineNumber++) + " -> Possible Spoofing (" + protocol + "): " + device.mac + " T:" + String(timestamp),
-                  ORANGE, true, MessageType::ALERT);
+                  UI_WARN, true, MessageType::ALERT);
         }
       }
     }
@@ -9252,7 +9252,7 @@ private:
         if (devices[i].isBLE && !devices[i].deviceName.isEmpty()) line += " N:" + devices[i].deviceName.substring(0, 6);
         if (devices[i].isBLE && !devices[i].serviceUUID.isEmpty()) line += " U:" + devices[i].serviceUUID.substring(0, 8);
         line += " T:" + String(devices[i].lastSeen).substring(0, 6);
-        addLine(line, devices[i].isSuspicious ? ORANGE : GREEN, false, MessageType::DEVICE);
+        addLine(line, devices[i].isSuspicious ? UI_WARN : GREEN, false, MessageType::DEVICE);
       }
     }
   }

@@ -4,10 +4,12 @@
 #include "VaultUI.h"
 
 
-UiPalette UI = { BG_Dark, FG_Dark, ICON_Dark, TEXT_Dark, 0x3166, LINE_Dark, L_Dark, 0xFBE4, GREEN };
+// Field order: bg, fg, icon, text, accent, line, lable, warn, ok. Constant
+// initialised so code that copies a color during static init gets Vault values.
+UiPalette UI = { V_BG, V_BG, V_BRIGHT, V_MID, V_DIM, V_DIM, V_FAINT, V_WARN, V_BRIGHT };
 
 uint16_t uiUniversalColor() {
-  return UI.warn;
+  return UI.icon;
 }
 
 // Vault is the only theme: the requested value and the accent preset are ignored.
@@ -19,6 +21,6 @@ void applyThemeToPalette(Theme) {
   UI.line   =  V_DIM;
   UI.accent =  V_DIM;
   UI.lable  =  V_FAINT;
-  UI.warn   =  V_BRIGHT;
+  UI.warn   =  V_WARN;
   UI.ok     =  V_BRIGHT;
 }

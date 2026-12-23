@@ -841,8 +841,8 @@ void drawModeTabsGx(Gfx& g, int x0, int x1, int x2, int colW, int y) {
     const int x = xs[i];
     const bool selected = (i == active);
     uint16_t fill =
-        selected ? UI_ACCENT : (uiIsDarkLike() ? DARK_GRAY : LIGHT_GRAY);
-    uint16_t fg = selected ? WHITE : UI_DIM_TEXT;
+        selected ? V_BRIGHT : (uiIsDarkLike() ? DARK_GRAY : LIGHT_GRAY);
+    uint16_t fg = selected ? uiOnAccent() : UI_DIM_TEXT;
     g.fillRoundRect(x, y, colW, tabH, 5, fill);
     g.drawRoundRect(x, y, colW, tabH, 5, selected ? UI_OK : UI_LINE);
     g.setTextFont(1);
@@ -1108,7 +1108,7 @@ void renderPanelGx(Gfx& g) {
     char countBuf[16];
     snprintf(countBuf, sizeof(countBuf), "U%u F%d", (unsigned)satsUsedGga,
              inFix);
-    drawMetricCardGx(g, cardX2, kCardsY, cardW, "FIX", countBuf, UI_ACCENT);
+    drawMetricCardGx(g, cardX2, kCardsY, cardW, "FIX", countBuf, UI_ICON);
 
     g.setTextFont(1);
     g.setTextSize(1);
@@ -1142,7 +1142,7 @@ void renderPanelGx(Gfx& g) {
     drawMetricCardGx(g, cardX0, kCardsY, cardW, "UTC", lineUtc, UI_TEXT);
     drawMetricCardGx(g, cardX1, kCardsY, cardW, "DOP", dopLine1, UI_OK,
                      dopLine2[0] ? dopLine2 : nullptr);
-    drawMetricCardGx(g, cardX2, kCardsY, cardW, "FIX", fixBuf, UI_ACCENT);
+    drawMetricCardGx(g, cardX2, kCardsY, cardW, "FIX", fixBuf, UI_ICON);
 
     if (!isnan(navLat) && !isnan(navLon)) {
       char posBuf[40];
