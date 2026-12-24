@@ -6,7 +6,7 @@
  *                3x nRF24L01(+), 1x CC1101
  *   Reserved:    IR receiver + IR LED, GPS (RX only), PN532 RFID/NFC
  *
- * Upstream's ESP32-DIV V1 pin map (a board VaultRF does not support) assumes
+ * The ESP32-DIV V1 pin map (a board VaultRF does not support) assumes
  * swappable shields, so its nRF24 and CC1101 pins overlap (26/27/16) and
  * nRF24 #1 CSN lands on the SD chip select (5).
  * This map gives every chip select its own GPIO so all four radios, the SD

@@ -1,6 +1,6 @@
 // TFT_eSPI setup for the VaultRF v1 board (the ESP32-DIV v2 main board:
 // ESP32-S3, 2.8" ILI9341, XPT2046 touch on the same SPI bus).
-// Values are upstream's "User_Setup v2.h" with the unused template removed.
+// Values are from ESP32-DIV's "User_Setup v2.h" with the unused template removed.
 // Force-included by the vaultrf_v1 environment in platformio.ini.
 
 #define USER_SETUP_INFO "VaultRF v1"

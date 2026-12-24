@@ -7,7 +7,7 @@ DELAY 350
 STRING notepad
 ENTER
 DELAY 450
-STRING This text is not from the laptop keyboard. It is BLE HID from ESP32-DIV.
+STRING This text is not from the laptop keyboard. It is BLE HID from VaultRF.
 ENTER
 DELAY 300
 F11

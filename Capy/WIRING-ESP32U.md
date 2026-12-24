@@ -14,7 +14,7 @@ Firmware side of this table: [BoardCapy.h](../ESP32-DIV/BoardCapy.h) and [User_S
 
 ## Why this map
 
-Upstream's ESP32-DIV V1 board (not supported by VaultRF) expects one shield at a time, so its nRF24 and CC1101 pins overlap. With all four radios fitted at once, every chip select needs its own GPIO. Adding the three expansion modules on top uses every usable pin on the module:
+A board with plug-in shields can let the nRF24 and CC1101 share pins, because only one is fitted at a time. With all four radios fitted at once, every chip select needs its own GPIO. Adding the three expansion modules on top uses every usable pin on the module:
 
 | | Available | Used |
 |---|---|---|
