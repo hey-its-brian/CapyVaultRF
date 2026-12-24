@@ -148,13 +148,13 @@ Do it in stages so a fault points at one thing.
 1. ESP32 + display only. Expect the boot animation, then the home screen with its six tabs.
    - Garbled, mirrored or wrong colours: the panel is an ST7789, not an ILI9341. Switch the driver lines at the top of `User_Setup_capy.h`.
    - White screen: check DC (GPIO 2), CS (GPIO 15) and that RESET really reaches EN.
-2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and give each of the four targets one short tap. The tool does not wait for the finger to lift, so a press held a moment too long is taken for the next target as well, and so is the tap that opened the tool. The result is stored in the ESP32's flash and survives reboots.
+2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and press each of the four targets in turn, lifting the finger after each one. A tap too quick to be read leaves the target where it is. If the tool ends with "Calibration failed", nothing was saved: run it again. The result is stored in the ESP32's flash and survives reboots.
    - Pointer mirrored so badly that you cannot reach Tools: swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapy.h` and reflash.
-   - A calibration that went wrong: the saved result overrides `BoardCapy.h` on every boot and survives a reflash. Run `pio run -e capy_esp32u -t erase`, then upload again. Unplug any other ESP32 board first: PlatformIO picks the port by itself, and the erase goes to whichever board it finds.
+   - A calibration that is off (taps landed away from the targets): the tool refuses a result no working panel could give, but one that is only off is saved, overrides `BoardCapy.h` on every boot and survives a reflash. If touch can still reach Tools, run Touch Calibrate again. If not, run `pio run -e capy_esp32u -t erase`, then upload again. Unplug any other ESP32 board first: PlatformIO picks the port by itself, and the erase goes to whichever board it finds.
    - No touch response at all: check T_DO on GPIO 39 and T_CS on GPIO 33, and that TFT SDO is not connected.
 3. SD card. Insert a FAT32 card and open Tools > SD File Manager.
 4. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.
-   - Screen frozen on a SUBG tool: the CC1101 is not answering, and the tool waits for it. Press the reset button (EN), then check MISO (GPIO 19), CSN (GPIO 27) and 3.3 V at the module. For the same reason, leave the SUBG tools alone until the CC1101 is fitted.
+   - "CC1101 not found" on a SUBG tool: the CC1101 is not answering. Check MISO (GPIO 19), CSN (GPIO 27) and 3.3 V at the module. A screen that freezes while a SUBG tool is running means the chip stopped answering mid-use: press the reset button (EN) and check the same wires.
 5. nRF24s. Open Radios, the 2.4G tab, Scanner (uses nRF24 #3), then a tool that uses all three.
 
 If an nRF24 or the CC1101 stops the SD card from working, one module is not releasing MISO: check that every CSN line reaches its own GPIO.
