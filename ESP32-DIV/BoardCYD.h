@@ -55,8 +55,8 @@
 #define GPS_UART_TX  -1    // the firmware never writes to the GPS
 
 /* ---------------- Not fitted in this loadout ---------------- */
-// PN532: no output pin is left for its chip select. -1 keeps the RFID tools
-// from driving any pin; they find no PN532 and stop there.
+// PN532: no output pin is left for its chip select. With -1 the RFID tools
+// drive no chip select; they find no PN532 and stop there.
 #define PN532_SS   -1
 
 // IR: no pins are left with the radios fitted. If an IR tool is opened
