@@ -1,6 +1,7 @@
 #include "SettingsStore.h"
 #include "Touchscreen.h"
 #include <TFT_eSPI.h>
+#include "driver/gpio.h"
 #include "VaultTFT.h"
 
 extern VaultTFT tft;
@@ -88,6 +89,13 @@ static bool touchSampleOk(uint16_t zThresh, int16_t& rawX, int16_t& rawY) {
   if (p.z < (int16_t)zThresh) {
     return false;
   }
+  // A press always reads Z1 below Z2, which keeps z under 4095, and gives
+  // 12-bit coordinates. A MISO line resting at either level (T_DO open, or
+  // no chip answering) reads z = 4095: taken as a touch, that is a press
+  // that never ends.
+  if (p.z >= 4095 || p.x < 0 || p.x > 4095 || p.y < 0 || p.y > 4095) {
+    return false;
+  }
   rawX = p.x;
   rawY = p.y;
   return true;
@@ -106,6 +114,12 @@ void setupTouchscreen() {
   ensureTouchSpiReady();
 #if TOUCH_USES_TFT_SPI_INSTANCE
   ts.begin(TFT_eSPI::getSPIinstance());
+#if XPT2046_MISO < 34 || BOARD_HAS_ESP32S3
+  // With T_DO not wired the pin would float and read noise. Pulled up it
+  // reads all ones, which touchSampleOk() rejects. GPIO 34 to 39 of the
+  // classic ESP32 have no pull-up.
+  gpio_pullup_en((gpio_num_t)XPT2046_MISO);
+#endif
 #else
   ts.begin(touchscreenSPI);
 #endif
