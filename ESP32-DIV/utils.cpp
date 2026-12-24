@@ -3043,10 +3043,20 @@ void setup(){
 
 void loop(){
   if (stepIdx>=4){
-    uint16_t xMin = min(xs[0], xs[3]);
-    uint16_t xMax = max(xs[1], xs[2]);
-    uint16_t yMin = min(ys[0], ys[1]);
-    uint16_t yMax = max(ys[2], ys[3]);
+    int xMin = min(xs[0], xs[3]);
+    int xMax = max(xs[1], xs[2]);
+    int yMin = min(ys[0], ys[1]);
+    int yMax = max(ys[2], ys[3]);
+    // The targets sit 20 px inside the screen, but mapTouchToScreen() takes
+    // the stored limits for pixel 0 and the last pixel (19 px past the far
+    // targets): carry each limit out to its edge. Signed, since either axis
+    // may read backwards, and kept inside the chip's range.
+    const int xSpan = xMax - xMin;
+    const int ySpan = yMax - yMin;
+    xMin = constrain(xMin - xSpan * 20 / (TFT_WIDTH - 40), 0, 4095);
+    xMax = constrain(xMax + xSpan * 19 / (TFT_WIDTH - 40), 0, 4095);
+    yMin = constrain(yMin - ySpan * 20 / (TFT_HEIGHT - 40), 0, 4095);
+    yMax = constrain(yMax + ySpan * 19 / (TFT_HEIGHT - 40), 0, 4095);
     if (!settingsTouchCalibrationOk(xMin, xMax, yMin, yMax)) {
       fail("Old values kept");
       return;
@@ -3068,7 +3078,7 @@ void loop(){
 
     tft.setTextColor(UI_TEXT, UI_BG);
     tft.setCursor(70,28);
-    tft.printf("X:[%u..%u] Y:[%u..%u]", xMin,xMax,yMin,yMax);
+    tft.printf("X:[%d..%d] Y:[%d..%d]", xMin,xMax,yMin,yMax);
 
     delay(1200);
     feature_exit_requested = true;
