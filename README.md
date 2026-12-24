@@ -340,7 +340,7 @@ The capybara art is original, with sources in `art/original/`.
 ## Limits, read these
 
 - **Only the CYD build has been run so far.** The VaultRF v1 and hand-wired targets compile from the same code, and the v1 target uses the board's original display and flash settings, but I have not flashed them with VaultRF yet. Treat the first flash as a test.
-- **The firmware version is inherited.** The footer reads v1.7.2, the version of the code VaultRF started from (see [Credits](#credits)). VaultRF has no version number of its own yet. "VaultRF v1" is the board, not the firmware.
+- **Two version numbers.** The firmware is v0.1.0, shown in the home screen footer. "VaultRF v1" is the board, not the firmware.
 - **2.4G and SUBG on the home screen are labels, not measurements.** The other four bars are live.
 - **The clock forgets when the power goes.** There is no battery-backed clock chip on any of these boards, and no time sync yet.
 - **No firmware update from the device.** There is an SD card updater in the source, but its menu entry is switched off until VaultRF has release images and an update path. Flash over USB for now. See the [to-do list](TODO.md).

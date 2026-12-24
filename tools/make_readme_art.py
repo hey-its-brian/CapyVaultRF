@@ -189,7 +189,7 @@ def status_bar(s, icons):
 TABS = ["RADIOS", "MORE", "TOOLS", "CLOCK", "SETTINGS", "ABOUT"]
 
 
-def home_screen(art, icons, glcd, selected=0, version="v1.7.2"):
+def home_screen(art, icons, glcd, selected=0, version="v0.1.0"):
     """vaultDrawHome(selected, -1, true) plus the status bar."""
     s = Screen(glcd)
     status_bar(s, icons)

@@ -74,7 +74,7 @@ uint16_t uiUniversalColor();
 
 /*──────────────────── Project Info ────────────────────*/
 #ifndef ESP32DIV_VERSION
-#define ESP32DIV_VERSION "v1.7.2"
+#define ESP32DIV_VERSION "v0.1.0"
 #endif
 // Name and credits shown on the splash, the About page and the serial banner.
 // The name is also what the device calls itself over Bluetooth and Wi-Fi.
