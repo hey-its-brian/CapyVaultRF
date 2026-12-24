@@ -424,6 +424,46 @@ static bool subghzWaitWithNav(uint32_t ms) {
   return true;
 }
 
+// The CC1101 driver waits for MISO to drop with no timeout, so a chip that is
+// missing or not answering freezes the tool. A chip that is there pulls MISO
+// low as soon as it is selected: look for that first, for a bounded time, and
+// leave the tool if it does not come. Call after reclaimSharedSpiBus(), which
+// puts every other chip select on the bus high.
+static bool subghzRadioAnswers() {
+  pinMode(CC1101_CS, OUTPUT);
+  digitalWrite(CC1101_CS, HIGH);
+  pinMode(CC1101_MISO, INPUT_PULLUP);
+
+  // Unselected, the line must rest high. One that is held low by something
+  // else would pass for an answer and then let the driver hang once released.
+  uint32_t t0 = millis();
+  while (!digitalRead(CC1101_MISO) && millis() - t0 < 5) {
+  }
+  bool found = false;
+  if (digitalRead(CC1101_MISO)) {
+    digitalWrite(CC1101_CS, LOW);
+    t0 = millis();
+    do {
+      found = !digitalRead(CC1101_MISO);
+      if (found) {
+        // A spike picked up by an open line is over by now; an answer is not.
+        delayMicroseconds(50);
+        found = !digitalRead(CC1101_MISO);
+      }
+    } while (!found && millis() - t0 < 50);
+    digitalWrite(CC1101_CS, HIGH);
+  }
+  pinMode(CC1101_MISO, INPUT);  // no pull, as SPI.begin() leaves it
+
+  if (!found) {
+    showNotification("SubGHz", "CC1101 not found. Check SPI wiring/pins.");
+    delay(2000);
+    hideNotification();
+    feature_exit_requested = true;
+  }
+  return found;
+}
+
 static void subghzSetReplayNavLabels() {
   setTouchNavLabels("Freq-", "Save", "Exit", "Send", "Freq+");
 }
@@ -1330,6 +1370,11 @@ void ReplayAttackSetup() {
   digitalWrite(CC1101_CS, HIGH);
 #endif
 
+  // Before the first status draw below: it already reads the radio.
+  if (!subghzRadioAnswers()) {
+    return;
+  }
+
   ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
   ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
 
@@ -2199,6 +2244,9 @@ void saveSetup() {
     // Unmount the card while the bus still runs: the radio stops the bus.
     holdSdInactiveOnSharedSpi();
     reclaimSharedSpiBus();
+    if (!subghzRadioAnswers()) {
+        return;
+    }
 
     ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
     ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
@@ -2734,6 +2782,9 @@ void subjammerSetup() {
     // Unmount the card while the bus still runs: the radio stops the bus.
     holdSdInactiveOnSharedSpi();
     reclaimSharedSpiBus();
+    if (!subghzRadioAnswers()) {
+        return;
+    }
 
     ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
 
@@ -3589,6 +3640,10 @@ void subBruteSetup() {
   digitalWrite(CC1101_CS, HIGH);
 #endif
 
+  if (!subghzRadioAnswers()) {
+    return;
+  }
+
   ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
   ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
   ELECHOUSE_cc1101.Init();
@@ -4215,6 +4270,10 @@ void Setup() {
   pinMode(CC1101_CS, OUTPUT);
   digitalWrite(CC1101_CS, HIGH);
 #endif
+
+  if (!subghzRadioAnswers()) {
+    return;
+  }
 
   cc1101BeginRx();
   tuneTo(freqIdx);
