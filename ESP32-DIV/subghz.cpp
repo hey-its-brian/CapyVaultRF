@@ -2237,11 +2237,12 @@ void runUI() {
 }
 
 void saveSetup() {
+    pauseBackgroundRadioTasks();   // the wardriver's log is on the card unmounted below
     Serial.begin(115200);
     setTouchButtonInputEnabled(true);
     subghzSetProfileNavLabels();
 
-    // Unmount the card while the bus still runs: the radio stops the bus.
+    // Free the bus for the radio check. The profile list mounts the card again.
     holdSdInactiveOnSharedSpi();
     reclaimSharedSpiBus();
     if (!subghzRadioAnswers()) {
@@ -2772,6 +2773,7 @@ void runUI() {
 }
 
 void subjammerSetup() {
+    pauseBackgroundRadioTasks();   // the wardriver's log is on the card unmounted below
     Serial.begin(115200);
     setTouchButtonInputEnabled(true);
     subghzSetJammerNavLabels();
