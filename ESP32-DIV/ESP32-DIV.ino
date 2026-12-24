@@ -1883,6 +1883,10 @@ static void launchSubGhzSelection() {
                 break;
             }
         }
+        // The CC1101 driver stops the shared SPI bus after every access, so the
+        // SD card cannot be read once a Sub-GHz tool has run. Start the bus and
+        // mount the card again on the way out, as the nRF24 tools do.
+        restoreSdAfterSharedSpi();
         if (feature_exit_requested) {
             in_sub_menu = true;
             is_main_menu = false;
@@ -1917,6 +1921,7 @@ static void launchSubGhzSelection() {
                 break;
             }
         }
+        restoreSdAfterSharedSpi();
         if (feature_exit_requested) {
             in_sub_menu = true;
             is_main_menu = false;
@@ -1951,6 +1956,7 @@ static void launchSubGhzSelection() {
                 break;
             }
         }
+        restoreSdAfterSharedSpi();
         if (feature_exit_requested) {
             in_sub_menu = true;
             is_main_menu = false;
@@ -1985,6 +1991,7 @@ static void launchSubGhzSelection() {
                 break;
             }
         }
+        restoreSdAfterSharedSpi();
         if (feature_exit_requested) {
             in_sub_menu = true;
             is_main_menu = false;
@@ -2019,6 +2026,7 @@ static void launchSubGhzSelection() {
                 break;
             }
         }
+        restoreSdAfterSharedSpi();
         if (feature_exit_requested) {
             in_sub_menu = true;
             is_main_menu = false;

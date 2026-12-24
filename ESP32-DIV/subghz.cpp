@@ -2196,6 +2196,10 @@ void saveSetup() {
     setTouchButtonInputEnabled(true);
     subghzSetProfileNavLabels();
 
+    // Unmount the card while the bus still runs: the radio stops the bus.
+    holdSdInactiveOnSharedSpi();
+    reclaimSharedSpiBus();
+
     ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
     ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
 
@@ -2726,6 +2730,10 @@ void subjammerSetup() {
     subghzClearBody(TFT_BLACK);
     drawStatusBar(readBatteryVoltage(), true);
     subghzRedrawNavChrome();
+
+    // Unmount the card while the bus still runs: the radio stops the bus.
+    holdSdInactiveOnSharedSpi();
+    reclaimSharedSpiBus();
 
     ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
 
@@ -4186,9 +4194,10 @@ static void handleInput() {
   }
 }
 
+// The launcher remounts the SD card after every Sub-GHz tool, so it also covers
+// an exit that it catches itself and that never comes through here.
 static void exitCleanup() {
   ELECHOUSE_cc1101.setSidle();
-  restoreSdAfterSharedSpi();
 }
 
 void Setup() {
