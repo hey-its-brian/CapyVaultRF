@@ -6,8 +6,10 @@
 #include "SettingsStore.h"
 #include "shared.h"
 
+#if !TOUCH_SOFT_SPI
 extern SPIClass touchscreenSPI;
 extern XPT2046_Touchscreen ts;
+#endif
 
 #ifndef TOUCH_X_MIN
 #define TOUCH_X_MIN 300
@@ -32,7 +34,7 @@ extern bool feature_active;
 
 void setupTouchscreen();
 
-/** True when the panel is pressed. Use this instead of ts.touched() directly. */
+/** True when the panel is pressed. Every touch read goes through these functions. */
 bool isTouchDown(uint16_t zThresh = 500);
 /** Lower pressure threshold for release detection and light taps. */
 bool isTouchDownDismiss(uint16_t zThresh = 120);

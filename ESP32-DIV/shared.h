@@ -237,8 +237,13 @@ uint16_t uiUniversalColor();
 #endif
 
 #ifndef TOUCH_SHARES_TFT_SPI
-/* CYD uses a dedicated VSPI touch bus (T_CLK/T_DIN/T_OUT on 25/32/39); TFT stays on HSPI. */
 #define TOUCH_SHARES_TFT_SPI 0
+#endif
+
+#ifndef TOUCH_SOFT_SPI
+/* 1 = XPT2046 on pins of its own, read by toggling GPIOs (no SPI peripheral).
+ * For a board whose two SPI peripherals are both taken: see BoardCYD.h. */
+#define TOUCH_SOFT_SPI 0
 #endif
 
 #ifndef TOUCH_USES_TFT_SPI_INSTANCE

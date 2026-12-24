@@ -30,6 +30,12 @@
  * Full wiring table: CYD/WIRING.md
  */
 
+/* ---------------- Touch (built in: CLK 25, MOSI 32, MISO 39, CS 33, IRQ 36) ---------------- */
+// The display has one of the ESP32's two SPI peripherals, and the SD slot and
+// the radios have the other. The touch chip, on a third set of pins, is read
+// by toggling those pins in software.
+#define TOUCH_SOFT_SPI 1
+
 /* ---------------- CC1101 (shares the SD bus: SCK 18, MISO 19, MOSI 23) ---------------- */
 #define CC1101_CS     4     // RGB LED red
 #define SUBGHZ_TX_PIN 22    // CC1101 GDO0 (data into the radio), on CN1 and P3
