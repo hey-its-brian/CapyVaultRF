@@ -135,7 +135,11 @@ pio run -e esp32u -t upload
 pio device monitor
 ```
 
-The wiring scan runs once at power-up, so press RST after changing power wiring. Flashing the self-test replaces the main firmware: flash that again from the repo root when everything passes.
+The wiring scan runs once at power-up, so press EN after changing power wiring. Flashing the self-test replaces the main firmware: flash that again from the repo root when everything passes.
+
+A module you have not fitted yet shows FAIL ("no answer" for an nRF24, normally "no sign of life" for the CC1101), and with none of the four radios fitted the serial report adds a hint about their power supply. That is what an empty position looks like, so judge only the rows for what is wired at this stage.
+
+The live TOUCH line is for checking that the panel answers, not for calibration: its X runs the opposite way from the firmware's (firmware X is 4095 minus the X shown here). Tools > Touch Calibrate stores its own result, so there are no numbers to carry over.
 
 ## Bring-up order
 
@@ -144,9 +148,9 @@ Do it in stages so a fault points at one thing.
 1. ESP32 + display only. Expect the boot animation, then the home screen with its six tabs.
    - Garbled, mirrored or wrong colours: the panel is an ST7789, not an ILI9341. Switch the driver lines at the top of `User_Setup_capy.h`.
    - White screen: check DC (GPIO 2), CS (GPIO 15) and that RESET really reaches EN.
-2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and tap the four targets, lifting your finger between them. The result is stored in the ESP32's flash and survives reboots.
+2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and give each of the four targets one short tap. The tool does not wait for the finger to lift, so a press held a moment too long is taken for the next target as well, and so is the tap that opened the tool. The result is stored in the ESP32's flash and survives reboots.
    - Pointer mirrored so badly that you cannot reach Tools: swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapy.h` and reflash.
-   - A calibration that went wrong: the saved result overrides `BoardCapy.h` on every boot and survives a reflash. Run `pio run -e capy_esp32u -t erase`, then upload again.
+   - A calibration that went wrong: the saved result overrides `BoardCapy.h` on every boot and survives a reflash. Run `pio run -e capy_esp32u -t erase`, then upload again. Unplug any other ESP32 board first: PlatformIO picks the port by itself, and the erase goes to whichever board it finds.
    - No touch response at all: check T_DO on GPIO 39 and T_CS on GPIO 33, and that TFT SDO is not connected.
 3. SD card. Insert a FAT32 card and open Tools > SD File Manager.
 4. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.

@@ -42,9 +42,12 @@
 #define XPT2046_IRQ   255   // T_IRQ not connected (pressure is polled)
 #define TOUCH_ROTATION 0
 
-// Raw XPT2046 range, as Tools > Touch Calibrate prints it (the self-test's
-// live readout runs X the other way). A saved calibration overrides these
-// and survives a reflash: erase the flash to come back to these values.
+// Raw XPT2046 range in the firmware's own axes (the self-test's live readout
+// runs X the other way). Tools > Touch Calibrate shows its result for a moment
+// as X:[X_MIN..X_MAX] Y:[Y_MAX..Y_MIN]: the Y pair would go in here reversed.
+// A saved calibration overrides these and survives a reflash. To come back to
+// these values, erase the flash and delete /config/settings.json from the SD
+// card: the copy in that file wins over the flash copy and this header.
 // If the pointer is mirrored on one axis, swap that axis' MIN and MAX.
 #ifndef TOUCH_X_MIN
 #define TOUCH_X_MIN 300

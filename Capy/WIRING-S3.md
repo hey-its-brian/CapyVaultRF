@@ -120,7 +120,7 @@ Three nRF24s, a CC1101 and the backlight can draw more than the board's 3.3 V re
 
 ## Build and flash
 
-Plug into the USB-C port marked UART or COM (the one behind the USB-serial chip), not the one marked USB. Connect only that cable while you flash and monitor: with both ports plugged in, PlatformIO picks the USB one, the upload still succeeds, and the monitor then shows nothing from the firmware.
+Plug into the USB-C port marked UART or COM (the one behind the USB-serial chip), not the one marked USB. Connect only that cable while you flash and monitor: with both ports plugged in, PlatformIO picks the USB one, the upload still succeeds, and the monitor then shows none of the firmware's own log (the chip's boot lines and the odd library error can still appear there).
 
 ```bash
 pio run -e capy_s3 -t upload
@@ -164,9 +164,9 @@ pio device monitor
 
 The wiring scan runs once at power-up, so press RST after changing power wiring. Flashing the self-test replaces the main firmware: flash that again from the repo root when everything passes.
 
-A module you have not fitted yet shows FAIL with "no answer", and with none of the four radios fitted the serial report adds a hint about their power supply. That is what an empty position looks like, so judge only the rows for what is wired at this stage.
+A module you have not fitted yet shows FAIL ("no answer" for an nRF24, "no sign of life" for the CC1101), and with none of the four radios fitted the serial report adds a hint about their power supply. That is what an empty position looks like, so judge only the rows for what is wired at this stage.
 
-The live TOUCH line is for checking that the panel answers, not for calibration: its X runs the opposite way from the firmware's (firmware X is 4095 minus the X shown here). Take calibration numbers from Tools > Touch Calibrate.
+The live TOUCH line is for checking that the panel answers, not for calibration: its X runs the opposite way from the firmware's (firmware X is 4095 minus the X shown here). Tools > Touch Calibrate stores its own result, so there are no numbers to carry over.
 
 ## Bring-up order
 
@@ -175,11 +175,11 @@ Do it in stages so a fault points at one thing.
 1. ESP32-S3 + display only. Expect the boot animation, then the home screen with its six tabs.
    - Garbled, mirrored or wrong colours: the panel is an ST7789, not an ILI9341. Switch the driver lines at the top of `User_Setup_capy_s3.h`.
    - White screen: check DC (GPIO 16), CS (GPIO 17) and that RESET really reaches RST.
-2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and tap the four targets, lifting your finger between them. The result is stored in the ESP32's flash and survives reboots, with or without an SD card.
-   - Pointer mirrored so badly that you cannot reach Tools: use the buttons to get there, or swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapyS3.h` and reflash.
-   - A calibration that went wrong: the saved result overrides `BoardCapyS3.h` on every boot and survives a reflash. Run Tools > Touch Calibrate again with the buttons. With no buttons fitted, delete `/config/settings.json` from the SD card on a computer (it holds a copy of the calibration), then run `pio run -e capy_s3 -t erase` and upload again.
+2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and give each of the four targets one short tap. The tool does not wait for the finger to lift, so a press held a moment too long is taken for the next target as well, and so is the tap that opened the tool. The result is stored in the ESP32's flash and survives reboots, with or without an SD card.
+   - Pointer mirrored so badly that you cannot reach Tools: use the buttons to get there, or swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapyS3.h` and reflash. Leave the SD card out for that: a card that has been used in the device can hold a copy of the old values, and the copy wins at boot.
+   - A calibration that went wrong: the saved result overrides `BoardCapyS3.h` on every boot and survives a reflash. Run Tools > Touch Calibrate again with the buttons (light the TOOLS tab, SELECT, DOWN once, SELECT), with the SD card in if you use one, so the copy on the card in `/config/settings.json` is replaced too. Keep the presses short: a held SELECT runs on into Serial Monitor, which only the touch bar closes, and then it is RST and try again. With no buttons fitted, delete `/config/settings.json` from the SD card on a computer, then run `pio run -e capy_s3 -t erase` and upload again. Unplug any other ESP32 board first: PlatformIO picks the port by itself, and the erase goes to whichever board it finds.
    - No touch response at all: check T_DO on GPIO 42 and T_CS on GPIO 18, and that TFT SDO is not connected.
-3. Buttons, if fitted. Each should move the menu selection.
+3. Buttons, if fitted. UP, DOWN, LEFT and RIGHT move the lit tab on the home screen, and SELECT opens it.
 4. SD card. Insert a FAT32 card and open Tools > SD File Manager.
 5. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.
    - Screen frozen on a SUBG tool: the CC1101 is not answering, and the tool waits for it. Press RST, then check MISO (GPIO 13), CSN (GPIO 5) and 3.3 V at the module. For the same reason, leave the SUBG tools alone until the CC1101 is fitted.
