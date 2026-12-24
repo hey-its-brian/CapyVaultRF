@@ -182,6 +182,7 @@ Do it in stages so a fault points at one thing.
 3. Buttons, if fitted. Each should move the menu selection.
 4. SD card. Insert a FAT32 card and open Tools > SD File Manager.
 5. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.
+   - Screen frozen on a SUBG tool: the CC1101 is not answering, and the tool waits for it. Press RST, then check MISO (GPIO 13), CSN (GPIO 5) and 3.3 V at the module. For the same reason, leave the SUBG tools alone until the CC1101 is fitted.
 6. nRF24s. Open Radios, the 2.4G tab, Scanner (uses nRF24 #3), then a tool that uses all three.
 
 If an nRF24 or the CC1101 stops the SD card from working, one module is not releasing MISO: check that every CSN line reaches its own GPIO.

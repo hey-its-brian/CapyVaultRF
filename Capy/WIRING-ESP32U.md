@@ -150,6 +150,7 @@ Do it in stages so a fault points at one thing.
    - No touch response at all: check T_DO on GPIO 39 and T_CS on GPIO 33, and that TFT SDO is not connected.
 3. SD card. Insert a FAT32 card and open Tools > SD File Manager.
 4. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.
+   - Screen frozen on a SUBG tool: the CC1101 is not answering, and the tool waits for it. Press the reset button (EN), then check MISO (GPIO 19), CSN (GPIO 27) and 3.3 V at the module. For the same reason, leave the SUBG tools alone until the CC1101 is fitted.
 5. nRF24s. Open Radios, the 2.4G tab, Scanner (uses nRF24 #3), then a tool that uses all three.
 
 If an nRF24 or the CC1101 stops the SD card from working, one module is not releasing MISO: check that every CSN line reaches its own GPIO.
