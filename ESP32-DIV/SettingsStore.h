@@ -55,3 +55,7 @@ bool settingsLoad();
 bool settingsSave();
 /** Saves settings and also keeps the touch calibration in NVS (works with no SD card). */
 bool settingsSaveTouchCalibration();
+/** False for raw limits no working panel gives: a value past the XPT2046's 12
+ *  bits, or an axis spanning under 1000 counts (a panel spans about 3500).
+ *  Such a calibration maps every touch off screen. */
+bool settingsTouchCalibrationOk(uint16_t xMin, uint16_t xMax, uint16_t yMin, uint16_t yMax);

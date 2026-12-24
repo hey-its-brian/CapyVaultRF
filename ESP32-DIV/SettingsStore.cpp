@@ -19,19 +19,33 @@ const char* settingsBoardProfileId() {
  * hardware is ignored. A calibration found in settings.json still wins. */
 static const char* const kTouchNvsNamespace = "divtouch";
 
+bool settingsTouchCalibrationOk(uint16_t xMin, uint16_t xMax, uint16_t yMin, uint16_t yMax) {
+  return xMin <= 4095 && xMax <= 4095 && yMin <= 4095 && yMax <= 4095 &&
+         abs((int)xMax - (int)xMin) >= 1000 && abs((int)yMax - (int)yMin) >= 1000;
+}
+
 static bool touchNvsLoad(AppSettings& s) {
   Preferences prefs;
   if (!prefs.begin(kTouchNvsNamespace, true)) {
     return false;
   }
-  const bool ok = prefs.isKey("xMin") && prefs.isKey("xMax") &&
-                  prefs.isKey("yMin") && prefs.isKey("yMax") &&
-                  prefs.getString("board", "") == TOUCH_PROFILE_ID;
+  bool ok = prefs.isKey("xMin") && prefs.isKey("xMax") &&
+            prefs.isKey("yMin") && prefs.isKey("yMax") &&
+            prefs.getString("board", "") == TOUCH_PROFILE_ID;
   if (ok) {
-    s.touchXMin = prefs.getUShort("xMin", s.touchXMin);
-    s.touchXMax = prefs.getUShort("xMax", s.touchXMax);
-    s.touchYMin = prefs.getUShort("yMin", s.touchYMin);
-    s.touchYMax = prefs.getUShort("yMax", s.touchYMax);
+    const uint16_t xMin = prefs.getUShort("xMin", 0);
+    const uint16_t xMax = prefs.getUShort("xMax", 0);
+    const uint16_t yMin = prefs.getUShort("yMin", 0);
+    const uint16_t yMax = prefs.getUShort("yMax", 0);
+    // A stored calibration that cannot be right is left unused, so the
+    // board's own values stay in force.
+    ok = settingsTouchCalibrationOk(xMin, xMax, yMin, yMax);
+    if (ok) {
+      s.touchXMin = xMin;
+      s.touchXMax = xMax;
+      s.touchYMin = yMin;
+      s.touchYMax = yMax;
+    }
   }
   prefs.end();
   return ok;
@@ -114,6 +128,10 @@ static bool settingsTouchSavedForBoard(const StaticJsonDocument<512>& doc) {
   }
   if (!touch["xMin"].is<uint16_t>() || !touch["xMax"].is<uint16_t>() ||
       !touch["yMin"].is<uint16_t>() || !touch["yMax"].is<uint16_t>()) {
+    return false;
+  }
+  // Same test as the NVS copy: one that cannot be right counts as not saved.
+  if (!settingsTouchCalibrationOk(touch["xMin"], touch["xMax"], touch["yMin"], touch["yMax"])) {
     return false;
   }
   const char* savedBoard = doc["board"] | "";

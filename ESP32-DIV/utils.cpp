@@ -3009,9 +3009,36 @@ static void drawTarget(int x,int y){
   tft.print("Touch the target");
 }
 
+// Leaves the tool with nothing saved: the calibration in use stays.
+static void fail(const char* why){
+  tft.fillScreen(UI_BG);
+  tft.setTextColor(UI.warn, UI_BG);
+  tft.setCursor(70, 8);
+  tft.print("Calibration failed");
+  tft.setTextColor(UI_TEXT, UI_BG);
+  tft.setCursor(70, 28);
+  tft.print(why);
+  delay(1200);
+  feature_exit_requested = true;
+}
+
+// One press must not count for two targets, and the tap that opened the tool
+// must not count at all. Gives up after 3 s: a touch that never lifts cannot
+// hang the tool, and is no calibration either.
+static void waitLift(){
+  const uint32_t start = millis();
+  int clear = 0;
+  while (clear < 5 && millis() - start < 3000) {
+    delay(10);
+    clear = isTouchDownDismiss() ? 0 : clear + 1;
+  }
+  if (clear < 5) fail("Touch still held");
+}
+
 void setup(){
   stepIdx=0;
   drawTarget(pts[0][0], pts[0][1]);
+  waitLift();
 }
 
 void loop(){
@@ -3020,6 +3047,10 @@ void loop(){
     uint16_t xMax = max(xs[1], xs[2]);
     uint16_t yMin = min(ys[0], ys[1]);
     uint16_t yMax = max(ys[2], ys[3]);
+    if (!settingsTouchCalibrationOk(xMin, xMax, yMin, yMax)) {
+      fail("Old values kept");
+      return;
+    }
     auto& s = settings();
     s.touchXMin = xMin; s.touchXMax = xMax;
 #if defined(BOARD_CYD)
@@ -3046,11 +3077,25 @@ void loop(){
 
   int16_t rx = 0, ry = 0;
   if (readTouchRawXY(rx, ry)) {
-    xs[stepIdx] = (uint16_t)rx;
-    ys[stepIdx] = (uint16_t)ry;
-    stepIdx++;
-    if (stepIdx<4) drawTarget(pts[stepIdx][0], pts[stepIdx][1]);
+    // The first read of a press is taken while the finger is still landing.
+    // The target is the mean of the eight after it; a lift before the eighth
+    // leaves the target waiting.
+    int32_t sx = 0, sy = 0;
+    int n = 0;
+    for (; n < 8; n++) {
+      delay(10);
+      if (!readTouchRawXY(rx, ry)) break;
+      sx += rx;
+      sy += ry;
+    }
+    if (n == 8) {
+      xs[stepIdx] = (uint16_t)(sx / 8);
+      ys[stepIdx] = (uint16_t)(sy / 8);
+      stepIdx++;
+      if (stepIdx<4) drawTarget(pts[stepIdx][0], pts[stepIdx][1]);
+      waitLift();
+    }
   }
-  delay(100);
+  delay(20);
 }
 }
