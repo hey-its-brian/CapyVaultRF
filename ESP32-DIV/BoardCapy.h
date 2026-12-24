@@ -43,8 +43,9 @@
 #define XPT2046_IRQ   255   // T_IRQ not connected (pressure is polled)
 #define TOUCH_ROTATION 0
 
-// Raw XPT2046 range. Settings > Touch Calibrate overrides these and the
-// result is kept in NVS, so it survives reboots without an SD card.
+// Raw XPT2046 range. Tools > Touch Calibrate overrides these and the
+// result is kept in NVS, so it survives reboots (and reflashing) without an
+// SD card: erase the flash to come back to these values.
 // If the pointer is mirrored on one axis, swap that axis' MIN and MAX.
 #ifndef TOUCH_X_MIN
 #define TOUCH_X_MIN 300

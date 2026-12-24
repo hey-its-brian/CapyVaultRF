@@ -95,7 +95,9 @@ Each button connects its GPIO to GND. No resistors: the firmware turns on the in
 | LEFT | 45 |
 | RIGHT | 48 |
 
-GPIO 3, 45 and 46 are boot strap pins and GPIO 48 drives the onboard RGB LED on most of these boards. They are safe for buttons because a button can only pull its pin low, which is the level the straps want at reset. Do not reuse these four pins for anything that could hold them high.
+GPIO 3, 45 and 46 are boot strap pins, and GPIO 48 carries the onboard RGB LED's data line on most of these boards (the DevKitC-1 v1.0 layout and most clones). They are safe for buttons because a button can only pull its pin low, which is the level the straps want at reset. Do not reuse these four pins for anything that could hold them high.
+
+Boards that follow the DevKitC-1 v1.1 layout have the LED on GPIO 38 instead, the pin reserved below for the IR receiver. The firmware never drives the LED, so both layouts work; on a GPIO 38 board the LED may flicker once an IR receiver is fitted.
 
 ## Reserved for expansion
 
@@ -118,7 +120,7 @@ Three nRF24s, a CC1101 and the backlight can draw more than the board's 3.3 V re
 
 ## Build and flash
 
-Plug into the USB-C port marked UART or COM (the one behind the USB-serial chip), not the one marked USB.
+Plug into the USB-C port marked UART or COM (the one behind the USB-serial chip), not the one marked USB. Connect only that cable while you flash and monitor: with both ports plugged in, PlatformIO picks the USB one, the upload still succeeds, and the monitor then shows nothing from the firmware.
 
 ```bash
 pio run -e capy_s3 -t upload
@@ -129,6 +131,20 @@ pio device monitor
 ```
 
 If the upload cannot connect, hold BOOT, tap RST, release BOOT, and run it again.
+
+To keep both cables in, find the UART port's name and pass it to both commands in place of `PORT`. In the list, the port to avoid is the one with ID `303A:1001`.
+
+```bash
+pio device list
+```
+
+```bash
+pio run -e capy_s3 -t upload --upload-port PORT
+```
+
+```bash
+pio device monitor --port PORT
+```
 
 ## Self-test firmware
 
@@ -148,19 +164,24 @@ pio device monitor
 
 The wiring scan runs once at power-up, so press RST after changing power wiring. Flashing the self-test replaces the main firmware: flash that again from the repo root when everything passes.
 
+A module you have not fitted yet shows FAIL with "no answer", and with none of the four radios fitted the serial report adds a hint about their power supply. That is what an empty position looks like, so judge only the rows for what is wired at this stage.
+
+The live TOUCH line is for checking that the panel answers, not for calibration: its X runs the opposite way from the firmware's (firmware X is 4095 minus the X shown here). Take calibration numbers from Tools > Touch Calibrate.
+
 ## Bring-up order
 
 Do it in stages so a fault points at one thing.
 
-1. ESP32-S3 + display only. Expect the boot animation, then the main menu.
+1. ESP32-S3 + display only. Expect the boot animation, then the home screen with its six tabs.
    - Garbled, mirrored or wrong colours: the panel is an ST7789, not an ILI9341. Switch the driver lines at the top of `User_Setup_capy_s3.h`.
    - White screen: check DC (GPIO 16), CS (GPIO 17) and that RESET really reaches RST.
-2. Touch. Tap a menu tile. If taps land in the wrong place, open Settings, Touch Calibrate and tap the four targets. The result is stored in the ESP32's flash and survives reboots, with or without an SD card.
-   - Pointer mirrored so badly that you cannot reach Settings: use the buttons to get there, or swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapyS3.h` and reflash.
+2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and tap the four targets, lifting your finger between them. The result is stored in the ESP32's flash and survives reboots, with or without an SD card.
+   - Pointer mirrored so badly that you cannot reach Tools: use the buttons to get there, or swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapyS3.h` and reflash.
+   - A calibration that went wrong: the saved result overrides `BoardCapyS3.h` on every boot and survives a reflash. Run Tools > Touch Calibrate again with the buttons. With no buttons fitted, delete `/config/settings.json` from the SD card on a computer (it holds a copy of the calibration), then run `pio run -e capy_s3 -t erase` and upload again.
    - No touch response at all: check T_DO on GPIO 42 and T_CS on GPIO 18, and that TFT SDO is not connected.
 3. Buttons, if fitted. Each should move the menu selection.
-4. SD card. Insert a FAT32 card and open the SD file manager.
-5. CC1101. Open Sub-GHz, Replay Attack and press a 433 MHz remote next to it.
-6. nRF24s. Open 2.4GHz Scanner (uses nRF24 #3), then a tool that uses all three.
+4. SD card. Insert a FAT32 card and open Tools > SD File Manager.
+5. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.
+6. nRF24s. Open Radios, the 2.4G tab, Scanner (uses nRF24 #3), then a tool that uses all three.
 
 If an nRF24 or the CC1101 stops the SD card from working, one module is not releasing MISO: check that every CSN line reaches its own GPIO.

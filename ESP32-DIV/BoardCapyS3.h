@@ -42,7 +42,9 @@
 #define XPT2046_IRQ   255   // T_IRQ not connected (pressure is polled)
 #define TOUCH_ROTATION 0
 
-// Raw XPT2046 range. Settings > Touch Calibrate overrides these.
+// Raw XPT2046 range, as Tools > Touch Calibrate prints it (the self-test's
+// live readout runs X the other way). A saved calibration overrides these
+// and survives a reflash: erase the flash to come back to these values.
 // If the pointer is mirrored on one axis, swap that axis' MIN and MAX.
 #ifndef TOUCH_X_MIN
 #define TOUCH_X_MIN 300
@@ -97,7 +99,7 @@
 #define BTN_GPIO_UP      3
 #define BTN_GPIO_DOWN    46
 #define BTN_GPIO_LEFT    45
-#define BTN_GPIO_RIGHT   48   // also the onboard RGB LED data pin, which stays dark
+#define BTN_GPIO_RIGHT   48   // also the RGB LED data pin on v1.0 layout boards; the LED stays dark
 
 /* ---------------- Reserved for expansion ---------------- */
 // These pins are set aside so the modules can be added later with no

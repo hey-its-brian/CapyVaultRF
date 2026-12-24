@@ -141,14 +141,15 @@ The wiring scan runs once at power-up, so press RST after changing power wiring.
 
 Do it in stages so a fault points at one thing.
 
-1. ESP32 + display only. Expect the boot animation, then the main menu.
+1. ESP32 + display only. Expect the boot animation, then the home screen with its six tabs.
    - Garbled, mirrored or wrong colours: the panel is an ST7789, not an ILI9341. Switch the driver lines at the top of `User_Setup_capy.h`.
    - White screen: check DC (GPIO 2), CS (GPIO 15) and that RESET really reaches EN.
-2. Touch. Tap a menu tile. If taps land in the wrong place, open Settings, Touch Calibrate and tap the four targets. The result is stored in the ESP32's flash and survives reboots.
-   - Pointer mirrored so badly that you cannot reach Settings: swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapy.h` and reflash.
+2. Touch. Tap a tab. If taps land in the wrong place, open Tools > Touch Calibrate and tap the four targets, lifting your finger between them. The result is stored in the ESP32's flash and survives reboots.
+   - Pointer mirrored so badly that you cannot reach Tools: swap `TOUCH_X_MIN` with `TOUCH_X_MAX` (or the Y pair) in `BoardCapy.h` and reflash.
+   - A calibration that went wrong: the saved result overrides `BoardCapy.h` on every boot and survives a reflash. Run `pio run -e capy_esp32u -t erase`, then upload again.
    - No touch response at all: check T_DO on GPIO 39 and T_CS on GPIO 33, and that TFT SDO is not connected.
-3. SD card. Insert a FAT32 card and open the SD file manager.
-4. CC1101. Open Sub-GHz, Replay Attack and press a 433 MHz remote next to it.
-5. nRF24s. Open 2.4GHz Scanner (uses nRF24 #3), then a tool that uses all three.
+3. SD card. Insert a FAT32 card and open Tools > SD File Manager.
+4. CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it.
+5. nRF24s. Open Radios, the 2.4G tab, Scanner (uses nRF24 #3), then a tool that uses all three.
 
 If an nRF24 or the CC1101 stops the SD card from working, one module is not releasing MISO: check that every CSN line reaches its own GPIO.
