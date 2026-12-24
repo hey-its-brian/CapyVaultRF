@@ -359,7 +359,6 @@ Capy/           wiring guides and a hardware self-test for the hand-wired builds
 art/            sources for the capybara art, and the pictures in this README
 tools/          art converters and their tests
 ducky scripts/  example scripts for BLE Rubber Ducky
-Graphics/       source images for the small menu icons
 ```
 
 The firmware folder and its main sketch are called `ESP32-DIV`, and some macro names inside start with `ESP32DIV`, after the project VaultRF started from. See [Credits](#credits).
