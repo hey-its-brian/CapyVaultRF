@@ -3105,6 +3105,7 @@ void loop(){
       ys[stepIdx] = (uint16_t)(sy / 8);
       stepIdx++;
       if (stepIdx<4) drawTarget(pts[stepIdx][0], pts[stepIdx][1]);
+      else tft.fillScreen(UI_BG);   // all four read: clear the last target so the finger comes off
       waitLift();
     }
   }
