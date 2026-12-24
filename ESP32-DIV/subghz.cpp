@@ -584,7 +584,7 @@ static constexpr uint8_t BUZZER_LEDC_CH = 7;
 static bool buzzerArmed = false;
 static uint32_t buzzerOffAtMs = 0;
 static void replayBeep(uint16_t hz = 2200, uint16_t ms = 60) {
-  #ifdef BUZZER_PIN
+  #if defined(BUZZER_PIN) && (BUZZER_PIN >= 0)
   ledcSetup(BUZZER_LEDC_CH, 4000, 8);
   ledcAttachPin(BUZZER_PIN, BUZZER_LEDC_CH);
   ledcWriteTone(BUZZER_LEDC_CH, hz);
@@ -594,7 +594,7 @@ static void replayBeep(uint16_t hz = 2200, uint16_t ms = 60) {
 }
 
 static void replayBeepPoll() {
-  #ifdef BUZZER_PIN
+  #if defined(BUZZER_PIN) && (BUZZER_PIN >= 0)
   if (!buzzerArmed) return;
   if ((int32_t)(millis() - buzzerOffAtMs) < 0) return;
   ledcWriteTone(BUZZER_LEDC_CH, 0);
@@ -2736,7 +2736,9 @@ void subjammerSetup() {
     ELECHOUSE_cc1101.setMHZ(targetFrequency);
     ELECHOUSE_cc1101.SetTx();
 
+#if !BOARD_HAS_ESP32S3   // GPIO 0 has no ADC on the S3; random() stays on the hardware RNG there
     randomSeed(analogRead(0));
+#endif
 
 #if HAS_PCF8574_BUTTONS
     pcf.pinMode(BTN_LEFT, INPUT_PULLUP);
@@ -2993,7 +2995,6 @@ static void brutePrepareTx() {
 
 static void bruteFinishTx() {
   s_switch.disableTransmit();
-  s_switch.disableReceive();
   bruteRadioIdle();
   pinMode(BRUTE_TX_PIN, OUTPUT);
   digitalWrite(BRUTE_TX_PIN, LOW);
@@ -3366,7 +3367,6 @@ static void runBruteForce() {
   updateDisplay(true);
 
   brutePrepareTx();
-  s_switch.disableReceive();
   s_switch.enableTransmit(BRUTE_TX_PIN);
   s_switch.setProtocol(s_protocol);
   s_switch.setPulseLength(brutePulseUs());

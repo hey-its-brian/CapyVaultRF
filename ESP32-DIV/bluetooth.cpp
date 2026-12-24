@@ -877,7 +877,9 @@ void spooferSetup() {
 
   tft.drawFastHLine(0, 19, 240, UI_LINE);
 
+#if !BOARD_HAS_ESP32S3   // GPIO 0 has no ADC on the S3; random() stays on the hardware RNG there
   randomSeed(analogRead(0));
+#endif
   setupTouchscreen();
 
   tft.setTextFont(1);
