@@ -3123,9 +3123,9 @@ void exit() {
 
 namespace BleJammer {
 
-RF24 radio1(CE_PIN_1, CSN_PIN_1, 16000000);
-RF24 radio2(CE_PIN_2, CSN_PIN_2, 16000000);
-RF24 radio3(CE_PIN_3, CSN_PIN_3, 16000000);
+RF24 radio1(CE_PIN_1, CSN_PIN_1, NRF24_RF24_SPI_HZ);
+RF24 radio2(CE_PIN_2, CSN_PIN_2, NRF24_RF24_SPI_HZ);
+RF24 radio3(CE_PIN_3, CSN_PIN_3, NRF24_RF24_SPI_HZ);
 
 enum OperationMode { BLE_MODULE, Bluetooth_MODULE };
 OperationMode currentMode = BLE_MODULE;
@@ -4998,9 +4998,9 @@ void exit() {
 
 namespace ProtoKill {
 
-RF24 radio1(CE_PIN_1, CSN_PIN_1, 16000000);
-RF24 radio2(CE_PIN_2, CSN_PIN_2, 16000000);
-RF24 radio3(CE_PIN_3, CSN_PIN_3, 16000000);
+RF24 radio1(CE_PIN_1, CSN_PIN_1, NRF24_RF24_SPI_HZ);
+RF24 radio2(CE_PIN_2, CSN_PIN_2, NRF24_RF24_SPI_HZ);
+RF24 radio3(CE_PIN_3, CSN_PIN_3, NRF24_RF24_SPI_HZ);
 
 enum OperationMode { BLE_MODULE, Bluetooth_MODULE, WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE };
 OperationMode currentMode = WiFi_MODULE;

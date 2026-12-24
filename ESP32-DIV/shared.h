@@ -560,6 +560,11 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #ifndef NRF24_SCAN_CSN
 #define NRF24_SCAN_CSN CSN_PIN_3
 #endif
+/* SPI clock for the RF24 library objects (BLE Jammer, Proto Kill). A board
+ * with long or hand-wired bus runs can lower it in its header. */
+#ifndef NRF24_RF24_SPI_HZ
+#define NRF24_RF24_SPI_HZ 16000000
+#endif
 /* Shared SPI pinout for those nRF features (must match board SD/CC1101 bus on classic ESP32 boards). */
 #if BOARD_HAS_ESP32S3
 #ifndef NRF24_SPI_SCK

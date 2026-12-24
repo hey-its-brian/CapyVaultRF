@@ -91,6 +91,9 @@
 #define NRF24_SPI_MISO  13
 #define NRF24_SPI_MOSI  11
 #define NRF24_SPI_SS    CSN_PIN_1
+// Jumper wires and five devices on one bus: stay under the nRF24L01+'s
+// 10 MHz limit. 8 MHz is an exact divider of the 80 MHz bus clock.
+#define NRF24_RF24_SPI_HZ 8000000
 
 /* ---------------- Buttons (optional, direct to GPIO) ---------------- */
 // Each button connects its GPIO to GND; the internal pull-ups are used, so
