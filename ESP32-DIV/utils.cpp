@@ -3089,12 +3089,14 @@ void loop(){
   if (readTouchRawXY(rx, ry)) {
     // The first read of a press is taken while the finger is still landing.
     // The target is the mean of the eight after it; a lift before the eighth
-    // leaves the target waiting.
+    // leaves the target waiting. Those eight count at the pressure the other
+    // screens take for a touch (200, as readTouchXY), so a press that began
+    // firmly is not thrown away for easing off.
     int32_t sx = 0, sy = 0;
     int n = 0;
     for (; n < 8; n++) {
       delay(10);
-      if (!readTouchRawXY(rx, ry)) break;
+      if (!readTouchRawXY(rx, ry, 200)) break;
       sx += rx;
       sy += ry;
     }
