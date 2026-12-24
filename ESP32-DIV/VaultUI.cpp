@@ -15,15 +15,14 @@ void vaultSetAmber(bool amber) {
   applyThemeToPalette(Theme::Vault);
 }
 
-// Theme-aware colors behind the macros in ThemeColors.h. The literals are the
-// stock values.
-uint16_t uiWhite()     { return vaultActive() ? V_BRIGHT : 0xFFFF; }
-uint16_t uiGray()      { return vaultActive() ? V_MID    : 0x8410; }
-uint16_t uiDarkGray()  { return vaultActive() ? V_DIM    : 0x4208; }
-uint16_t uiLightGray() { return vaultActive() ? V_MID    : 0xC618; }
-uint16_t uiTint(uint16_t stock) { return vaultActive() ? V_MID : stock; }
-uint16_t uiOnAccent()  { return vaultActive() ? V_BG     : 0xFFFF; }
-uint16_t uiGreen()     { return vaultActive() ? V_BRIGHT : 0xB721; }
+// Palette colors behind the macros in ThemeColors.h.
+uint16_t uiWhite()     { return V_BRIGHT; }
+uint16_t uiGray()      { return V_MID; }
+uint16_t uiDarkGray()  { return V_DIM; }
+uint16_t uiLightGray() { return V_MID; }
+uint16_t uiTint()      { return V_MID; }
+uint16_t uiOnAccent()  { return V_BG; }
+uint16_t uiGreen()     { return V_BRIGHT; }
 
 void vaultBar(int x, int y, int w, int h, uint8_t pct) {
   const int SEG = 5;

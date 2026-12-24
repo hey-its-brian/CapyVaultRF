@@ -1232,8 +1232,6 @@ void enter() {
   needsRedraw = true;
 }
 
-bool active() { return ducky_active; }
-
 void exit() {
 
   ducky_active = false;

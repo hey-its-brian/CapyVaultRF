@@ -361,10 +361,6 @@ double vImag[samples];
 byte palette_red[ESP32DIV_FFT_PALETTE_SIZE], palette_green[ESP32DIV_FFT_PALETTE_SIZE],
      palette_blue[ESP32DIV_FFT_PALETTE_SIZE];
 
-bool buttonPressed = false;
-bool buttonEnabled = true;
-uint32_t lastDrawTime;
-uint32_t lastButtonTime;
 uint32_t tmpPacketCounter;
 uint32_t pkts[MAX_X];
 uint32_t deauths = 0;
@@ -372,7 +368,6 @@ unsigned int ch = 1;
 int rssiSum;
 
 unsigned int epoch = 0;
-unsigned int color_cursor = 2016;
 
 void do_sampling_FFT() {
 
@@ -505,19 +500,6 @@ void do_sampling_FFT() {
   delay(10);
 }
 
-esp_err_t event_handler(void* ctx, system_event_t* event) {
-  return ESP_OK;
-}
-
-double getMultiplicator() {
-  uint32_t maxVal = 1;
-  for (int i = 0; i < MAX_X; i++) {
-    if (pkts[i] > maxVal) maxVal = pkts[i];
-  }
-  if (maxVal > MAX_Y) return (double)MAX_Y / (double)maxVal;
-  else return 1;
-}
-
 void wifi_promiscuous(void* buf, wifi_promiscuous_pkt_type_t type) {
   wifi_promiscuous_pkt_t* pkt = (wifi_promiscuous_pkt_t*)buf;
   wifi_pkt_rx_ctrl_t ctrl = (wifi_pkt_rx_ctrl_t)pkt->rx_ctrl;
@@ -612,15 +594,6 @@ void setChannel(int newChannel) {
   esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
   esp_wifi_set_promiscuous_rx_cb(&wifi_promiscuous);
   esp_wifi_set_promiscuous(true);
-}
-
-void draw() {
-  double multiplicator = getMultiplicator();
-  int len;
-  int rssi;
-
-  if (pkts[MAX_X - 1] > 0) rssi = rssiSum / (int)pkts[MAX_X - 1];
-  else rssi = rssiSum;
 }
 
 static bool uiDrawn = false;
@@ -2813,7 +2786,6 @@ String inputSSID = "";
 
 const char* seriesSSIDs[] = {VAULT_PRODUCT_NAME "_AP", "FreeWiFi", "Loading..."};
 const int numSeriesSSIDs = 3;
-int seriesSSIDIndex = 0;
 
 String loginPage = R"(
 <!DOCTYPE html>

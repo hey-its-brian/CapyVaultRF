@@ -48,7 +48,6 @@ inline uint8_t brightnessPwm(uint8_t pct) {
 // this can run before the splash screen. Returns false if none are stored.
 bool settingsLoadPrefs();
 
-const char* settingsBoardProfileId();
 void settingsApplyBoardTouchDefaults();
 bool settingsLoad();
 /** Saves to NVS and, when a card is mounted, to settings.json. True if either worked. */

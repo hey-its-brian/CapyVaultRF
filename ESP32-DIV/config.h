@@ -1,5 +1,5 @@
 #pragma once
-// config.h — merged from bleconfig.h, wificonfig.h, subconfig.h
+// config.h: shared includes and settings for the Bluetooth, Wi-Fi and Sub-GHz tools
 
 /* ───────────── Common includes ───────────── */
 #include <Arduino.h>

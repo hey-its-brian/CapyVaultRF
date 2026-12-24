@@ -546,9 +546,7 @@ byte red[ESP32DIV_FFT_PALETTE_SIZE], green[ESP32DIV_FFT_PALETTE_SIZE],
      blue[ESP32DIV_FFT_PALETTE_SIZE];
 
 unsigned int epochSUB = 0;
-unsigned int colorcursor = 2016;
 
-int rssi;
 
 static constexpr uint8_t REPLAY_RX_PIN = SUBGHZ_RX_PIN;
 static constexpr uint8_t REPLAY_TX_PIN = SUBGHZ_TX_PIN;
@@ -1240,11 +1238,6 @@ void saveProfile() {
     subghzRedrawNavChrome();
 }
 
-void loadProfileCount() {
-
-    readProfileCount();
-}
-
 void runUI() {
 
     #define STATUS_BAR_Y_OFFSET 20
@@ -1650,7 +1643,6 @@ struct __attribute__((packed)) Profile {
 
 #define PROFILE_SIZE sizeof(Profile)
 
-uint16_t profileCount = 0;
 uint16_t currentProfileIndex = 0;
 
 int yshift = 16;

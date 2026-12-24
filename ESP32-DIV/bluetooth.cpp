@@ -179,25 +179,13 @@ static int iconY = STATUS_BAR_Y_OFFSET;
 BLEAdvertising *pAdvertising;
 std::string devices_uuid = "00003082-0000-1000-9000-00805f9b34fb";
 
-uint32_t delayMillisecond = 1000;
-unsigned long lastDebounceTimeNext = 0;
-unsigned long lastDebounceTimePrev = 0;
-unsigned long lastDebounceTimeAdvNext = 0;
-unsigned long lastDebounceTimeAdvPrev = 0;
 
-int lastButtonStateNext = LOW;
-int lastButtonStatePrev = LOW;
-int lastButtonStateAdvNext = LOW;
-int lastButtonStateAdvPrev = LOW;
 
-unsigned long lastDebounceTime = 0;
 unsigned long debounceDelay = 500;
 
 bool isAdvertising = false;
 
-int scanTime = 5;
 int deviceType = 1;
-int delaySeconds = 1;
 int advType = 1;
 int attack_state = 1;
 int device_choice = 0;
@@ -741,14 +729,6 @@ void changeAdvTypeNext() {
   updateSpoofer();
 }
 
-void changeAdvTypePrev() {
-  advType--;
-  if (advType < 1) advType = 5;
-  Serial.println("Advertising Type Prev: " + String(advType));
-  setAdvertisingData();
-  updateSpoofer();
-}
-
 void toggleAdvertising() {
   isAdvertising = !isAdvertising;
 
@@ -977,7 +957,6 @@ uint8_t packet[17];
 
 #define MAX_LINES 30
 String lines[MAX_LINES];
-int currentLine = 0;
 int lineNumber = 1;
 const int lineHeight = 14;
 
@@ -3164,13 +3143,6 @@ static bool jammerLineFits(int yPos) {
   return yPos + LINE_HEIGHT <= bleContentBottom();
 }
 
-void scroll() {
-  for (int i = 0; i < MAX_LINES - 1; i++) {
-    Buffer[i] = Buffer[i + 1];
-    Buffercolor[i] = Buffercolor[i + 1];
-  }
-}
-
 void Print(String text, uint16_t color, bool extraSpace = false) {
   const int visibleLines = jammerVisibleLines();
   if (Index >= visibleLines) {
@@ -4116,10 +4088,6 @@ void setRegister(byte r, byte v) {
   digitalWrite(CSN, HIGH);
 }
 
-void setChannel(uint8_t channel) {
-  setRegister(_NRF24_RF_CH, channel);
-}
-
 void powerUp() {
   setRegister(_NRF24_CONFIG, getRegister(_NRF24_CONFIG) | 0x02);
   delayMicroseconds(130);
@@ -4135,12 +4103,6 @@ void enable() {
 
 void disable() {
   digitalWrite(CE, LOW);
-}
-
-void setRX() {
-  setRegister(_NRF24_CONFIG, getRegister(_NRF24_CONFIG) | 0x01);
-  enable();
-  delayMicroseconds(100);
 }
 
 void scroll() {

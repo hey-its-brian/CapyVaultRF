@@ -1,6 +1,6 @@
 #pragma once
 
-// Routes the sketch's hardcoded whites, grays and blues through the theme.
+// Routes the sketch's hardcoded whites, grays and blues through the palette.
 // Included at the end of shared.h. TFT_eSPI.h must come first: it defines
 // several of these names and uses them in its own tables.
 #include <TFT_eSPI.h>
@@ -33,8 +33,8 @@
 #define TFT_DARKGREY uiDarkGray()
 
 #undef TFT_CYAN
-#define TFT_CYAN uiTint(0x07FF)
+#define TFT_CYAN uiTint()
 #undef TFT_LIGHTBLUE
-#define TFT_LIGHTBLUE uiTint(0x051F)
+#define TFT_LIGHTBLUE uiTint()
 #undef TFT_DARKBLUE
-#define TFT_DARKBLUE uiTint(0x3166)
+#define TFT_DARKBLUE uiTint()

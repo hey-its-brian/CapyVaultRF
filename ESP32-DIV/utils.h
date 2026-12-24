@@ -18,11 +18,6 @@
 
 extern VaultTFT tft;
 
-// Obfuscated-string helpers (XOR decode, then print).
-void tftPrintObf(const uint8_t* data, size_t len, uint8_t key = k0());
-void tftPrintlnObf(const uint8_t* data, size_t len, uint8_t key = k0());
-void serialPrintObf(const uint8_t* data, size_t len, bool newline = false, uint8_t key = k0());
-
 void updateStatusBar();
 /** Stop GPS wardriver background task before WiFi/BLE features use the radio. */
 void pauseBackgroundRadioTasks();
@@ -93,7 +88,6 @@ void setTouchNavLabels(const char* left, const char* down, const char* center,
                        const char* up, const char* right);
 bool initPcf8574Buttons();
 uint8_t getPcf8574Address();
-void sdSpiInit();
 bool sdMountChipSelect(uint8_t cs);
 
 extern float currentBatteryVoltage;
@@ -108,7 +102,6 @@ bool isNotificationVisible();
 /** Repaint the modal after a full-screen or body redraw covered it (same cached title/message). */
 void notificationRedrawIfVisible();
 NotificationAction notificationHandleTouch(int x, int y);
-void printWrappedText(int x, int y, int maxWidth, const char* text);
 void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, bool center);
 void displayLogo(uint16_t color, int displayTime);
 void initSDCard();
@@ -170,14 +163,6 @@ namespace FeatureUI {
                      const char* l3, ButtonStyle s3,
                      bool d0=false, bool d1=false, bool d2=false, bool d3=false);
   void layoutFooter1(Button& btn, const char* label, ButtonStyle style, bool disabled=false);
-  void layoutFooter5(Button (&btns)[5],
-                     const char* l0, ButtonStyle s0,
-                     const char* l1, ButtonStyle s1,
-                     const char* l2, ButtonStyle s2,
-                     const char* l3, ButtonStyle s3,
-                     const char* l4, ButtonStyle s4,
-                     bool d0=false, bool d1=false, bool d2=false, bool d3=false, bool d4=false);
-
   int hit(const Button* btns, int n, int x, int y);
 }
 

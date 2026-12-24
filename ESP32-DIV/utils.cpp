@@ -57,34 +57,6 @@ static int countWrappedNotifLines(const String& msgIn, int innerPixelW) {
   return lines;
 }
 
-static size_t decodeObfTo(char* out, size_t outSize, const uint8_t* in, size_t inLen, uint8_t key) {
-  if (!out || outSize == 0) return 0;
-  size_t n = inLen;
-  if (n > outSize - 1) n = outSize - 1;
-  for (size_t i = 0; i < n; ++i) out[i] = (char)(in[i] ^ key);
-  out[n] = '\0';
-  return n;
-}
-
-void tftPrintObf(const uint8_t* data, size_t len, uint8_t key) {
-  char buf[96];
-  decodeObfTo(buf, sizeof(buf), data, len, key);
-  tft.print(buf);
-}
-
-void tftPrintlnObf(const uint8_t* data, size_t len, uint8_t key) {
-  char buf[96];
-  decodeObfTo(buf, sizeof(buf), data, len, key);
-  tft.println(buf);
-}
-
-void serialPrintObf(const uint8_t* data, size_t len, bool newline, uint8_t key) {
-  char buf[128];
-  decodeObfTo(buf, sizeof(buf), data, len, key);
-  if (newline) Serial.println(buf);
-  else Serial.print(buf);
-}
-
 static inline bool inRect(int x, int y, int rx, int ry, int rw, int rh) {
   return x >= rx && x < (rx + rw) && y >= ry && y < (ry + rh);
 }
@@ -259,74 +231,14 @@ NotificationAction notificationHandleTouch(int x, int y) {
   return NotificationAction::None;
 }
 
-void printWrappedText(int x, int y, int maxWidth, const char* text) {
-    String message = text;
-    int cursorX = x, cursorY = y;
-
-    while (message.length() > 0) {
-        int lineEnd = message.length();
-
-        while (tft.textWidth(message.substring(0, lineEnd)) > maxWidth) {
-            lineEnd--;
-        }
-
-        if (lineEnd < message.length()) {
-            int lastSpace = message.substring(0, lineEnd).lastIndexOf(' ');
-            if (lastSpace > 0) lineEnd = lastSpace;
-        }
-
-        tft.setCursor(cursorX, cursorY);
-        tft.print(message.substring(0, lineEnd));
-
-        message = message.substring(lineEnd);
-        message.trim();
-
-        cursorY += 15;
-    }
-}
-
 namespace FeatureUI {
 
 #ifndef FEATURE_TEXT
 #define FEATURE_TEXT ORANGE
 #endif
 
-static inline uint16_t btnFill(ButtonStyle style, bool pressed, bool disabled) {
-  if (disabled) return UI_LINE;
-  if (pressed)  return UI_FG;
-  switch (style) {
-    case ButtonStyle::Primary:   return FEATURE_TEXT;
-    case ButtonStyle::Secondary: return UI_FG;
-    case ButtonStyle::Danger:    return UI_WARN;
-  }
-  return UI_FG;
-}
-
-static inline uint16_t btnBorder(ButtonStyle style, bool disabled) {
-  if (disabled) return UI_LINE;
-  switch (style) {
-    case ButtonStyle::Primary:   return FEATURE_TEXT;
-    case ButtonStyle::Secondary: return FEATURE_TEXT;
-    case ButtonStyle::Danger:    return UI_WARN;
-  }
-  return FEATURE_TEXT;
-}
-
-static inline uint16_t btnText(ButtonStyle style, bool disabled) {
-  if (disabled) return UI_TEXT;
-
-  switch (style) {
-    case ButtonStyle::Secondary: return UI_ICON;
-    case ButtonStyle::Primary:
-    case ButtonStyle::Danger:    return FEATURE_BG;
-  }
-  return UI_ICON;
-}
-
 void drawFooterBg() {
-
-  const uint16_t bg = vaultActive() ? V_BG : FEATURE_BG;
-  tft.fillRect(0, tft.height() - FOOTER_H, tft.width(), FOOTER_H, bg);
+  tft.fillRect(0, tft.height() - FOOTER_H, tft.width(), FOOTER_H, V_BG);
 }
 
 void drawButtonRect(int x, int y, int w, int h,
@@ -336,27 +248,18 @@ void drawButtonRect(int x, int y, int w, int h,
                     bool disabled,
                     uint8_t font) {
   if (!label) label = "";
-  int r = h / 2;
-  if (r > 6) r = 6;
-  if (r < 0) r = 0;
-  uint16_t fill = btnFill(style, pressed, disabled);
-  uint16_t edge = btnBorder(style, disabled);
-  uint16_t txt  = btnText(style, disabled);
 
-  bool doubleEdge = false;
-  if (vaultActive()) {
-    // Square outline (double and bright for Primary), inverted while pressed,
-    // warning ink for Danger.
-    r = 0;
-    const bool danger = (style == ButtonStyle::Danger);
-    const uint16_t ink = disabled ? V_DIM : (danger ? V_WARN : V_BRIGHT);
-    const bool inverted = pressed && !disabled;
-    fill = inverted ? ink : V_BG;
-    const bool primary = (style == ButtonStyle::Primary) && !disabled;
-    edge = inverted ? ink : ((danger && !disabled) ? V_WARN : (primary ? V_BRIGHT : V_DIM));
-    txt  = inverted ? V_BG : ink;
-    doubleEdge = primary && !inverted;
-  }
+  // Square outline (double and bright for Primary), inverted while pressed,
+  // warning ink for Danger.
+  const int r = 0;
+  const bool danger = (style == ButtonStyle::Danger);
+  const uint16_t ink = disabled ? V_DIM : (danger ? V_WARN : V_BRIGHT);
+  const bool inverted = pressed && !disabled;
+  const uint16_t fill = inverted ? ink : V_BG;
+  const bool primary = (style == ButtonStyle::Primary) && !disabled;
+  const uint16_t edge = inverted ? ink : ((danger && !disabled) ? V_WARN : (primary ? V_BRIGHT : V_DIM));
+  const uint16_t txt  = inverted ? V_BG : ink;
+  const bool doubleEdge = primary && !inverted;
 
   tft.fillRoundRect(x, y, w, h, r, fill);
   tft.drawRoundRect(x, y, w, h, r, edge);
@@ -428,28 +331,6 @@ void layoutFooter1(Button& btn, const char* label, ButtonStyle style, bool disab
   int w = tft.width() - 2*PAD_X;
   int y = tft.height() - FOOTER_H + (FOOTER_H - BTN_H)/2;
   btn = {(int16_t)x,(int16_t)y,(int16_t)w,(int16_t)BTN_H,label,style,disabled};
-}
-
-void layoutFooter5(Button (&btns)[5],
-                   const char* l0, ButtonStyle s0,
-                   const char* l1, ButtonStyle s1,
-                   const char* l2, ButtonStyle s2,
-                   const char* l3, ButtonStyle s3,
-                   const char* l4, ButtonStyle s4,
-                   bool d0, bool d1, bool d2, bool d3, bool d4) {
-  int availW = tft.width() - 2*PAD_X;
-  int w = (availW - 4*GAP_X) / 5;
-  int y = tft.height() - FOOTER_H + (FOOTER_H - BTN_H)/2;
-  int x0 = PAD_X;
-  int x1 = x0 + w + GAP_X;
-  int x2 = x1 + w + GAP_X;
-  int x3 = x2 + w + GAP_X;
-  int x4 = x3 + w + GAP_X;
-  btns[0] = {(int16_t)x0,(int16_t)y,(int16_t)w,(int16_t)BTN_H,l0,s0,d0};
-  btns[1] = {(int16_t)x1,(int16_t)y,(int16_t)w,(int16_t)BTN_H,l1,s1,d1};
-  btns[2] = {(int16_t)x2,(int16_t)y,(int16_t)w,(int16_t)BTN_H,l2,s2,d2};
-  btns[3] = {(int16_t)x3,(int16_t)y,(int16_t)w,(int16_t)BTN_H,l3,s3,d3};
-  btns[4] = {(int16_t)x4,(int16_t)y,(int16_t)w,(int16_t)BTN_H,l4,s4,d4};
 }
 
 int hit(const Button* btns, int n, int x, int y) {
@@ -589,17 +470,16 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
       (wardBlinkPhase != lastWardBlinkPhase) && !battCh && wifiHalf == lastWifiHalf &&
       bleHalf == lastBleHalf && tempBand == lastTempBand && sdSnap == lastSdSnap;
 
-  // Vault: black bar, one mid phosphor ink; warnings use the warning ink or red.
-  const bool vault = vaultActive();
-  const uint16_t barBg    = vault ? V_BG    : UI_LABLE;
-  const uint16_t frameCol = vault ? V_MID   : TFT_WHITE;
-  const uint16_t okCol    = vault ? V_MID   : GREEN;
-  const uint16_t alertCol = vault ? V_ALERT : TFT_RED;
-  const uint16_t warnCol  = vault ? V_WARN  : TFT_YELLOW;
-  const uint16_t satCol   = vault ? V_MID   : TFT_ORANGE;
-  const uint16_t bleOnCol = vault ? V_MID   : TFT_CYAN;
-  const uint16_t bleOffCol = vault ? V_DIM  : TFT_WHITE;
-  const uint16_t sepCol   = vault ? V_DIM   : TFT_WHITE;
+  // Black bar, one mid phosphor ink; warnings use the warning ink or red.
+  const uint16_t barBg    = V_BG;
+  const uint16_t frameCol = V_MID;
+  const uint16_t okCol    = V_MID;
+  const uint16_t alertCol = V_ALERT;
+  const uint16_t warnCol  = V_WARN;
+  const uint16_t satCol   = V_MID;
+  const uint16_t bleOnCol = V_MID;
+  const uint16_t bleOffCol = V_DIM;
+  const uint16_t sepCol   = V_DIM;
 
   if (wardBlinkOnly) {
     constexpr int kBarH   = 20;
@@ -934,28 +814,6 @@ static void sdReleaseOtherChipSelects() {
 #endif
 }
 
-void sdSpiInit() {
-#if defined(SD_SCLK) && defined(SD_MISO) && defined(SD_MOSI) && defined(SD_CS)
-#if TOUCH_SHARES_TFT_SPI
-  s_sdSpi.begin(SD_SCLK, SD_MISO, SD_MOSI, SD_CS);
-#else
-  // On ESP32-S3, RFID bitbang remaps these pins: reset before reclaim.
-  // On classic ESP32, SD often shares SPI with TFT_eSPI; gpio_reset_pin
-  // after tft.init() can WDT/reboot during boot SD mount.
-#if BOARD_HAS_ESP32S3
-  gpio_reset_pin((gpio_num_t)SD_SCLK);
-  gpio_reset_pin((gpio_num_t)SD_MISO);
-  gpio_reset_pin((gpio_num_t)SD_MOSI);
-  gpio_reset_pin((gpio_num_t)SD_CS);
-#endif
-  SPI.begin(SD_SCLK, SD_MISO, SD_MOSI, SD_CS);
-  SPI.setDataMode(SPI_MODE0);
-  SPI.setBitOrder(MSBFIRST);
-  SPI.setFrequency(4000000);
-#endif
-#endif
-}
-
 bool sdMountChipSelect(uint8_t cs) {
 #if TOUCH_SHARES_TFT_SPI
   return SD.begin(cs, s_sdSpi, 4000000);
@@ -1239,7 +1097,7 @@ void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, 
     logoY = (screenHeight - bitmapHeight) / 2;
   }
 
-  const uint16_t ink = vaultActive() ? V_BRIGHT : color;
+  const uint16_t ink = V_BRIGHT;
 
   // Capybara gear: the cog advances one tooth over the frames, so it loops.
   for (int r = 0; r < repeats; r++) {
@@ -1259,12 +1117,10 @@ void displayLogo(uint16_t color, int displayTime) {
   int16_t logoY = (screenHeight - bitmapHeight) / 2 - 20;
 
   tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
-  const bool vault = vaultActive();
-  const uint16_t textColor = vault ? V_MID : color;
   tft.drawBitmap(logoX, logoY, VAULT_SPLASH,
-                 bitmapWidth, bitmapHeight, vault ? V_BRIGHT : color);
+                 bitmapWidth, bitmapHeight, V_BRIGHT);
 
-  tft.setTextColor(textColor);
+  tft.setTextColor(V_MID);
   tft.setTextFont(1);
 
   // Each line is centred on its own width.
@@ -1286,31 +1142,28 @@ void displayLogo(uint16_t color, int displayTime) {
   textX = screenWidth / 2.5;
   textY += 38;
   tft.setCursor(textX, textY);
-  // Version is intentionally NOT obfuscated.
   tft.print(ESP32DIV_VERSION);
 
-  if (vault) {
-    // Cosmetic boot log. Only two rows fit under the version line, so it scrolls.
-    static const char* const kBootLines[] = {
-      "INIT DISPLAY...",
-      "INIT RADIO BUS...",
-      "MOUNT STORAGE...",
-      "LOADING VAULT EDITION",
-    };
-    constexpr int kLogX = 57;  // centres the longest line (126 px)
-    constexpr int kLogY = 304;
-    constexpr int kRowH = 8;
-    tft.setTextColor(V_DIM, V_BG);
-    for (int i = 0; i < 4; ++i) {
-      tft.fillRect(0, kLogY, screenWidth, 2 * kRowH, V_BG);
-      if (i > 0) {
-        tft.setCursor(kLogX, kLogY);
-        tft.print(kBootLines[i - 1]);
-      }
-      tft.setCursor(kLogX, i > 0 ? kLogY + kRowH : kLogY);
-      tft.print(kBootLines[i]);
-      delay(60);
+  // Cosmetic boot log. Only two rows fit under the version line, so it scrolls.
+  static const char* const kBootLines[] = {
+    "INIT DISPLAY...",
+    "INIT RADIO BUS...",
+    "MOUNT STORAGE...",
+    "LOADING VAULT EDITION",
+  };
+  constexpr int kLogX = 57;  // centres the longest line (126 px)
+  constexpr int kLogY = 304;
+  constexpr int kRowH = 8;
+  tft.setTextColor(V_DIM, V_BG);
+  for (int i = 0; i < 4; ++i) {
+    tft.fillRect(0, kLogY, screenWidth, 2 * kRowH, V_BG);
+    if (i > 0) {
+      tft.setCursor(kLogX, kLogY);
+      tft.print(kBootLines[i - 1]);
     }
+    tft.setCursor(kLogX, i > 0 ? kLogY + kRowH : kLogY);
+    tft.print(kBootLines[i]);
+    delay(60);
   }
 
   Serial.println("==================================");
@@ -1344,8 +1197,6 @@ uint16_t xPos = 0;
 
 byte data = 0;
 
-boolean change_colour = 1;
-boolean selected = 1;
 boolean terminalActive = true;
 
 int blank[19];
@@ -2535,7 +2386,7 @@ static void drawListScrollbar(int top, int bottom, int start, int maxVisible) {
   indicatorY = scrollBarY + (start * (scrollBarHeight - indicatorHeight)) /
                             max(1, (int)entries.size() - maxVisible);
   tft.fillRect(scrollBarX, scrollBarY, 3, scrollBarHeight, UI_LINE);
-  tft.fillRect(scrollBarX, indicatorY, 3, indicatorHeight, vaultActive() ? V_BRIGHT : UI_ACCENT);
+  tft.fillRect(scrollBarX, indicatorY, 3, indicatorHeight, V_BRIGHT);
 }
 
 static int s_lastListSel = -1;

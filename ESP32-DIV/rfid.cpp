@@ -1581,7 +1581,6 @@ bool begin() {
   return true;
 }
 
-bool hardwareOk() { return s_hwOk; }
 
 /** Clear retry flag before starting a session (menu loop). */
 void clearSessionRetry() { s_rfidRetrySession = false; }
@@ -1595,7 +1594,6 @@ bool consumeSessionRetry() {
   return true;
 }
 
-void resetCloneBuffer() {}
 
 static bool rfidTargetSendResponse(const uint8_t* payload, uint8_t payloadLen) {
   uint8_t tx[64];

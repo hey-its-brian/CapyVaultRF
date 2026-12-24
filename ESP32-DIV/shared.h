@@ -6,34 +6,23 @@
 /*──────────────────── Colors ────────────────────*/
 const uint16_t BLUE = 0x001F, RED = 0xF800, BLACK = 0x0000;
 
-// Theme-aware colors: WHITE, GRAY and friends are macros over these (see
+// Palette colors: WHITE, GRAY and friends are macros over these (see
 // ThemeColors.h, included at the bottom of this file).
-#include "VaultUI.h"      // vaultActive()
+#include "VaultUI.h"
 uint16_t uiWhite();
 uint16_t uiGray();
 uint16_t uiDarkGray();
 uint16_t uiLightGray();
-uint16_t uiTint(uint16_t stock);  // blue shades: V_MID under Vault, else stock
-uint16_t uiOnAccent();            // text on an accent fill: black under Vault, else white
+uint16_t uiTint();                // blue shades (cyan, light blue, dark blue)
+uint16_t uiOnAccent();            // text on an accent fill
 uint16_t uiGreen();               // GREEN, TFT_GREEN and UI_OK
 
 uint16_t uiUniversalColor();
 #define ORANGE uiUniversalColor()
                
-#define BG_Dark        0x20e4
-#define BG_Light       0xf7de
-#define FG_Dark        0x3166
-#define FG_Light       0xe73c
 #define LINE_Dark      0x8410  
-#define LINE_Light     0x8410  
-#define ICON_Dark      0xFBE4 
-#define ICON_Light     0xFBE4
-#define TEXT_Dark      0xFFFF
-#define TEXT_Light     0x0000   
 #define UI_ACCENT      0x3166
 
-#define L_Dark        0x4208
-#define L_Light       0xC618
 
 // Default background for feature screens (separate from main menu background).
 // Currently black, but you can change this one define to restyle all features.
@@ -41,7 +30,6 @@ uint16_t uiUniversalColor();
 #define FEATURE_BG BLACK
 #endif
 
-#define SELECTED_ICON_COLOR UI_ICON
 
 /*──────────────────── UI Defaults ────────────────────*/
 #ifndef UI_BG
@@ -86,13 +74,6 @@ uint16_t uiUniversalColor();
 #define VAULT_BASED_ON "based on ESP32-DIV by CiferTech"
 
 
-static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }
-
-static const uint8_t OBF_PN[]   = {77, 91, 88, 59, 58, 37, 76, 65, 94};                              
-static const uint8_t OBF_DN[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96};                           
-static const uint8_t OBF_EM[]   = {107, 97, 110, 109, 122, 124, 109, 107, 96, 72, 111, 101, 105, 97, 100, 38, 107, 103, 101};  
-static const uint8_t OBF_GH[]   = {111, 97, 124, 96, 125, 106, 38, 107, 103, 101, 39, 107, 97, 110, 109, 122, 124, 109, 107, 96}; 
-static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 102, 109, 124};       
 
 /*──────────────────── Board Selection ────────────────────*/
 // Default is selected in BoardConfig.h. You can also pass a BOARD_* define
@@ -761,15 +742,8 @@ uint16_t uiUniversalColor();
 // Dim label text color (used for *text* only).
 // Keep UI_LABLE unchanged because it's also used for fills (e.g., status bar bg).
 static inline uint16_t uiDimTextColor() {
-  // In Dark theme, UI_LABLE (L_Dark) is intentionally very dark; brighten text a bit.
-  // Vault's UI_LABLE is nearly invisible on black, so use the mid green.
-  if (vaultActive()) return uiGray();
-  return (UI.bg == BG_Dark) ? uiGray() : UI_LABLE;
-}
-
-// Themes with a dark background.
-static inline bool uiIsDarkLike() {
-  return UI.bg == BG_Dark || vaultActive();
+  // UI_LABLE is nearly invisible on black, so text uses the mid ink.
+  return uiGray();
 }
 #ifndef UI_DIM_TEXT
 #define UI_DIM_TEXT uiDimTextColor()

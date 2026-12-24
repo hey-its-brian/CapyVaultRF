@@ -43,16 +43,6 @@ const char *menu_items[NUM_MENU_ITEMS] = {
     "Tools",
     "About"};
 
-const unsigned char *bitmap_icons[NUM_MENU_ITEMS] = {
-    bitmap_icon_wifi,
-    bitmap_icon_jammer,
-    bitmap_icon_dialog,
-    bitmap_icon_setting,
-    bitmap_icon_spoofer,
-    bitmap_icon_analyzer,
-    bitmap_icon_stat,
-    bitmap_icon_question};
-
 // current_menu_index is the category whose menu is open. The numbers are the
 // positions in menu_items, which the feature code tests directly.
 constexpr int MENU_WIFI      = 0;
@@ -151,14 +141,6 @@ const char *ir_submenu_items[ir_NUM_SUBMENU_ITEMS] = {
     "Universal Controller",
     "Back to Main Menu"};
 
-const int about_NUM_SUBMENU_ITEMS = 1;
-const char *about_submenu_items[about_NUM_SUBMENU_ITEMS] = {
-    "Back to Main Menu"};
-
-const int setting_NUM_SUBMENU_ITEMS = 1;
-const char *setting_submenu_items[setting_NUM_SUBMENU_ITEMS] = {
-    "Back to Main Menu"};
-
 int current_submenu_index = 0;
 bool in_sub_menu = false;
 int last_submenu_index = -1;
@@ -209,14 +191,6 @@ const unsigned char *ir_submenu_icons[ir_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_led,
     bitmap_icon_list,
     bitmap_icon_remote_control,
-    bitmap_icon_go_back
-};
-
-const unsigned char *about_submenu_icons[about_NUM_SUBMENU_ITEMS] = {
-    bitmap_icon_go_back
-};
-
-const unsigned char *setting_submenu_icons[setting_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_go_back
 };
 
@@ -421,24 +395,19 @@ static void drawTouchNavBar() {
 
   layoutTouchNavBtns();
 
-  // Vault: square outline per slot, bright labels and icons.
-  const bool vault = vaultActive();
-  const uint16_t barBg    = vault ? V_BG     : UI_FG;
-  const uint16_t lineCol  = vault ? V_DIM    : UI_LINE;
-  const uint16_t textCol  = vault ? V_BRIGHT : UI_TEXT;
-  const uint16_t backCol  = vault ? V_BRIGHT : UI_ICON;
-  const uint16_t idleCol  = vault ? V_DIM    : LIGHT_GRAY;
+  // Square outline per slot, bright labels and icons.
+  const uint16_t barBg    = V_BG;
+  const uint16_t lineCol  = V_DIM;
+  const uint16_t textCol  = V_BRIGHT;
+  const uint16_t backCol  = V_BRIGHT;
+  const uint16_t idleCol  = V_DIM;
 
   tft.fillRect(0, barY, barW, barH, barBg);
   tft.drawFastHLine(0, barY, barW, lineCol);
 
   for (int i = 0; i < 5; ++i) {
     const auto& b = s_touchNavBtns[i];
-    if (vault) {
-      tft.drawRect(b.x, b.y, b.w, b.h, lineCol);
-    } else if (i > 0) {
-      tft.drawFastVLine(b.x, barY + 3, barH - 6, lineCol);
-    }
+    tft.drawRect(b.x, b.y, b.w, b.h, lineCol);
 
     if (s_touchNavLabels[i] && s_touchNavLabels[i][0]) {
       tft.setTextDatum(MC_DATUM);
@@ -690,24 +659,10 @@ void displaySubmenu() {
 
     const bool fullRedraw = !submenu_initialized;
     if (fullRedraw) {
-        tft.fillScreen(vaultActive() ? V_BG : UI_BG);
+        tft.fillScreen(V_BG);
 
         for (int i = 0; i < active_submenu_size; i++) {
-            const int yPos = submenuItemY(i);
-            const bool isBack = (i == active_submenu_size - 1);
-
-            if (vaultActive()) {
-                vaultDrawListRow(yPos, active_submenu_icons[i], active_submenu_items[i], false);
-                continue;
-            }
-
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, yPos, active_submenu_icons[i], 16, 16, UI_TEXT);
-            tft.setCursor(30, yPos);
-            if (!isBack) {
-                tft.print("| ");
-            }
-            tft.print(active_submenu_items[i]);
+            vaultDrawListRow(submenuItemY(i), active_submenu_icons[i], active_submenu_items[i], false);
         }
 
         submenu_initialized = true;
@@ -716,40 +671,14 @@ void displaySubmenu() {
 
     if (last_submenu_index != current_submenu_index) {
         if (last_submenu_index >= 0) {
-            const int prev_yPos = submenuItemY(last_submenu_index);
-            const bool prevBack = (last_submenu_index == active_submenu_size - 1);
-
-            if (vaultActive()) {
-                vaultDrawListRow(prev_yPos, active_submenu_icons[last_submenu_index],
-                                 active_submenu_items[last_submenu_index], false);
-            } else {
-                tft.fillRect(0, prev_yPos, tft.width(), 28, UI_BG);
-                tft.setTextColor(UI_TEXT, UI_BG);
-                tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
-                tft.setCursor(30, prev_yPos);
-                if (!prevBack) {
-                    tft.print("| ");
-                }
-                tft.print(active_submenu_items[last_submenu_index]);
-            }
+            vaultDrawListRow(submenuItemY(last_submenu_index),
+                             active_submenu_icons[last_submenu_index],
+                             active_submenu_items[last_submenu_index], false);
         }
 
-        const int new_yPos = submenuItemY(current_submenu_index);
-        const bool newBack = (current_submenu_index == active_submenu_size - 1);
-
-        if (vaultActive()) {
-            vaultDrawListRow(new_yPos, active_submenu_icons[current_submenu_index],
-                             active_submenu_items[current_submenu_index], true);
-        } else {
-            tft.fillRect(0, new_yPos, tft.width(), 28, UI_BG);
-            tft.setTextColor(UI_ICON, UI_BG);
-            tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
-            tft.setCursor(30, new_yPos);
-            if (!newBack) {
-                tft.print("| ");
-            }
-            tft.print(active_submenu_items[current_submenu_index]);
-        }
+        vaultDrawListRow(submenuItemY(current_submenu_index),
+                         active_submenu_icons[current_submenu_index],
+                         active_submenu_items[current_submenu_index], true);
 
         last_submenu_index = current_submenu_index;
     }
@@ -771,7 +700,7 @@ void displayOtherMenuGrid() {
     tft.setTextFont(2);
 
     if (!other_menu_grid_initialized) {
-        tft.fillScreen(vaultActive() ? V_BG : UI_BG);
+        tft.fillScreen(V_BG);
 
         for (int i = 0; i < other_NUM_SUBMENU_ITEMS; i++) {
             int column = i % OTHER_GRID_COLS;
@@ -779,22 +708,8 @@ void displayOtherMenuGrid() {
             int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
             int y_position = Y_START + row * Y_SPACING;
 
-            if (vaultActive()) {
-                vaultDrawTile(x_position, y_position, 100, 60, other_submenu_icons[i],
-                              other_submenu_items[i], false);
-                continue;
-            }
-
-            tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-            tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_LINE);
-            tft.drawBitmap(x_position + 42, y_position + 10, other_submenu_icons[i], 16, 16, UI_ICON);
-
-            tft.setTextColor(UI_TEXT, UI_FG);
-            int textWidth = tft.textWidth(other_submenu_items[i]);
-            int textX = x_position + (100 - textWidth) / 2;
-            int textY = y_position + 30;
-            tft.setCursor(textX, textY);
-            tft.print(other_submenu_items[i]);
+            vaultDrawTile(x_position, y_position, 100, 60, other_submenu_icons[i],
+                          other_submenu_items[i], false);
         }
 
         other_menu_grid_initialized = true;
@@ -809,22 +724,9 @@ void displayOtherMenuGrid() {
             int y_position = Y_START + row * Y_SPACING;
 
             if (i == last_other_menu_index) {
-                if (vaultActive()) {
-                    vaultDrawTile(x_position, y_position, 100, 60,
-                                  other_submenu_icons[last_other_menu_index],
-                                  other_submenu_items[last_other_menu_index], false);
-                    continue;
-                }
-                tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-                tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_LINE);
-                tft.setTextColor(UI_TEXT, UI_FG);
-                tft.drawBitmap(x_position + 42, y_position + 10,
-                               other_submenu_icons[last_other_menu_index], 16, 16, UI_ICON);
-                int textWidth = tft.textWidth(other_submenu_items[last_other_menu_index]);
-                int textX = x_position + (100 - textWidth) / 2;
-                int textY = y_position + 30;
-                tft.setCursor(textX, textY);
-                tft.print(other_submenu_items[last_other_menu_index]);
+                vaultDrawTile(x_position, y_position, 100, 60,
+                              other_submenu_icons[last_other_menu_index],
+                              other_submenu_items[last_other_menu_index], false);
             }
         }
 
@@ -833,22 +735,8 @@ void displayOtherMenuGrid() {
         int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
         int y_position = Y_START + row * Y_SPACING;
 
-        if (vaultActive()) {
-            vaultDrawTile(x_position, y_position, 100, 60, other_submenu_icons[current_submenu_index],
-                          other_submenu_items[current_submenu_index], true);
-        } else {
-            tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-            tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_ICON);
-
-            tft.setTextColor(UI_ICON, UI_FG);
-            tft.drawBitmap(x_position + 42, y_position + 10, other_submenu_icons[current_submenu_index],
-                           16, 16, SELECTED_ICON_COLOR);
-            int textWidth = tft.textWidth(other_submenu_items[current_submenu_index]);
-            int textX = x_position + (100 - textWidth) / 2;
-            int textY = y_position + 30;
-            tft.setCursor(textX, textY);
-            tft.print(other_submenu_items[current_submenu_index]);
-        }
+        vaultDrawTile(x_position, y_position, 100, 60, other_submenu_icons[current_submenu_index],
+                      other_submenu_items[current_submenu_index], true);
 
         last_other_menu_index = current_submenu_index;
     }
@@ -856,124 +744,19 @@ void displayOtherMenuGrid() {
     drawStatusBar(currentBatteryVoltage, true);
 }
 
-/** Main menu "Other" tile (index 2): triple preview icons (LED / satellite / dots). */
-static constexpr int MAIN_MENU_OTHER_IDX = 2;
-static constexpr int MAIN_MENU_OTHER_ICON_GAP = 4;
-
-static void drawMainMenuOtherTripleIcons(int x_position, int y_position, uint16_t iconColor) {
-    const int tripleW = 16 * 3 + MAIN_MENU_OTHER_ICON_GAP * 2;
-    int ix = x_position + (100 - tripleW) / 2;
-    const int iy = y_position + 10;
-    tft.drawBitmap(ix, iy, bitmap_icon_led, 16, 16, iconColor);
-    tft.drawBitmap(ix + 16 + MAIN_MENU_OTHER_ICON_GAP, iy, bitmap_icon_satellite, 16, 16, iconColor);
-    tft.drawBitmap(ix + 32 + MAIN_MENU_OTHER_ICON_GAP * 2, iy, bitmap_icon_down_dots, 16, 16, iconColor);
-}
-
 void displayMenu() {
 
   setTouchButtonInputEnabled(false);
   applyThemeToPalette(settings().theme);
-
-const uint16_t icon_colors[NUM_MENU_ITEMS] = {
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON
-};
 
     submenu_initialized = false;
     last_submenu_index = -1;
     other_menu_grid_initialized = false;
     last_other_menu_index = -1;
 
-    if (vaultActive()) {
-        vaultDrawHome(home_tab_index, last_menu_index, !menu_initialized);
-        menu_initialized = true;
-        last_menu_index = home_tab_index;
-        drawStatusBar(currentBatteryVoltage, true);
-        return;
-    }
-
-    tft.setTextFont(2);
-
-    if (!menu_initialized) {
-        tft.fillScreen(UI_BG);
-
-        for (int i = 0; i < NUM_MENU_ITEMS; i++) {
-            int column = i / 4;
-            int row = i % 4;
-            int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-            int y_position = Y_START + row * Y_SPACING;
-
-            tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-            tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_LINE);
-            if (i == MAIN_MENU_OTHER_IDX) {
-                drawMainMenuOtherTripleIcons(x_position, y_position, icon_colors[i]);
-            } else {
-                tft.drawBitmap(x_position + 42, y_position + 10, bitmap_icons[i], 16, 16, icon_colors[i]);
-            }
-
-            tft.setTextColor(UI_TEXT, UI_FG);
-            int textWidth = tft.textWidth(menu_items[i]);
-            int textX = x_position + (100 - textWidth) / 2;
-            int textY = y_position + 30;
-            tft.setCursor(textX, textY);
-            tft.print(menu_items[i]);
-        }
-        menu_initialized = true;
-        last_menu_index = -1;
-    }
-
-    if (last_menu_index != current_menu_index) {
-        for (int i = 0; i < NUM_MENU_ITEMS; i++) {
-            int column = i / 4;
-            int row = i % 4;
-            int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-            int y_position = Y_START + row * Y_SPACING;
-
-            if (i == last_menu_index) {
-                tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-                tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_LINE);
-                tft.setTextColor(UI_TEXT, UI_FG);
-                if (last_menu_index == MAIN_MENU_OTHER_IDX) {
-                    drawMainMenuOtherTripleIcons(x_position, y_position, icon_colors[last_menu_index]);
-                } else {
-                    tft.drawBitmap(x_position + 42, y_position + 10, bitmap_icons[last_menu_index], 16, 16, icon_colors[last_menu_index]);
-                }
-                int textWidth = tft.textWidth(menu_items[last_menu_index]);
-                int textX = x_position + (100 - textWidth) / 2;
-                int textY = y_position + 30;
-                tft.setCursor(textX, textY);
-                tft.print(menu_items[last_menu_index]);
-            }
-        }
-
-        int column = current_menu_index / 4;
-        int row = current_menu_index % 4;
-        int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-        int y_position = Y_START + row * Y_SPACING;
-
-        tft.fillRoundRect(x_position, y_position, 100, 60, 5, UI_FG);
-        tft.drawRoundRect(x_position, y_position, 100, 60, 5, UI_ICON);
-
-        tft.setTextColor(UI_ICON, UI_FG);
-        if (current_menu_index == MAIN_MENU_OTHER_IDX) {
-            drawMainMenuOtherTripleIcons(x_position, y_position, SELECTED_ICON_COLOR);
-        } else {
-            tft.drawBitmap(x_position + 42, y_position + 10, bitmap_icons[current_menu_index], 16, 16, SELECTED_ICON_COLOR);
-        }
-        int textWidth = tft.textWidth(menu_items[current_menu_index]);
-        int textX = x_position + (100 - textWidth) / 2;
-        int textY = y_position + 30;
-        tft.setCursor(textX, textY);
-        tft.print(menu_items[current_menu_index]);
-
-        last_menu_index = current_menu_index;
-    }
+    vaultDrawHome(home_tab_index, last_menu_index, !menu_initialized);
+    menu_initialized = true;
+    last_menu_index = home_tab_index;
     drawStatusBar(currentBatteryVoltage, true);
 }
 

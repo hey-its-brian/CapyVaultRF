@@ -10,7 +10,4 @@ namespace ClockUI {
 // underneath.
 void run();
 
-// True once the clock has been set since power-up.
-bool timeIsSet();
-
 }  // namespace ClockUI

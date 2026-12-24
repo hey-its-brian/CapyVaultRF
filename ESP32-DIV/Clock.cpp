@@ -251,8 +251,6 @@ void waitRelease() {
 
 }  // namespace
 
-bool timeIsSet() { return time(nullptr) >= kEarliestSetTime; }
-
 void run() {
   feature_active = true;
   feature_exit_requested = false;

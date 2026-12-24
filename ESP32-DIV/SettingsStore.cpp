@@ -8,10 +8,6 @@
 static AppSettings g_settings;
 AppSettings& settings() { return g_settings; }
 
-const char* settingsBoardProfileId() {
-  return TOUCH_PROFILE_ID;
-}
-
 /* Touch calibration is mirrored in NVS so it does not depend on the SD card:
  * classic ESP32 boards never read settings.json at boot (the SD mount is
  * deferred there), and any board can be run with no card inserted. It is
