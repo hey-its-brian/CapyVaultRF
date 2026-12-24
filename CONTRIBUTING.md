@@ -1,6 +1,6 @@
 # Contributing to VaultRF
 
-Thanks for taking a look. Bug reports, fixes and ideas are all welcome: the interface, the radio tools, the art, the build setup, and any of the board targets (VaultRF v1, Capy and CYD).
+Thanks for taking a look. Bug reports, fixes and ideas are welcome for any part of VaultRF: the interface, the radio tools, the art, the build setup, and the board targets (VaultRF v1, Capy and CYD).
 
 ## Reporting a bug
 

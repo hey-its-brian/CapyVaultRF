@@ -12,7 +12,7 @@ Radio work doesn't change much either. You listen, you find out what is talking,
 > "With great power comes great responsibility."
 > *Spider-Man*
 
-**Use this on your own gear, or on gear you have written permission to test.** Several of these tools transmit, and a few of them are illegal to point at anything that isn't yours. Check your local laws before you press the button.
+**Use this on your own gear, or on gear you have written permission to test.** Several of the tools transmit, and a few of them are illegal to point at anything that isn't yours. Check your local laws before you press the button.
 
 ## Contents
 
@@ -130,7 +130,7 @@ If taps land in the wrong place, run **Tools > Touch Calibrate** first. It takes
 
 ## The tools
 
-Everything on the menus, one radio at a time.
+Every tool on the menus, one table per group.
 
 ### Wi-Fi
 
@@ -226,7 +226,7 @@ Everything on the menus, one radio at a time.
 
 ### VaultRF v1
 
-This is the board the firmware is built for by default: the ESP32-DIV V2 board, designed by CiferTech. Schematics and parts lists are in [`Schematic/v1`](Schematic/v1), and the Gerbers are in the [ESP32-DIV repository](https://github.com/cifertech/ESP32-DIV). A VaultRF board of my own is on the [to-do list](TODO.md).
+This is the board the firmware is built for by default: the ESP32-DIV V2 board, designed by CiferTech. I call it v1 because it is the first board VaultRF supports. Schematics and parts lists are in [`Schematic/v1`](Schematic/v1), and the Gerbers are in the [ESP32-DIV repository](https://github.com/cifertech/ESP32-DIV). A VaultRF board of my own is on the [to-do list](TODO.md).
 
 It is two boards that plug together.
 
@@ -354,9 +354,9 @@ The capybara art is original, with sources in `art/original/`.
 ```
 ESP32-DIV/      the firmware
 Libraries/      bundled TFT_eSPI and CC1101 libraries, and one display setup per board
-Schematic/v1/   VaultRF v1 schematics and parts lists
+Schematic/v1/   schematics and parts lists for the v1 board
 Capy/           wiring guides and a hardware self-test for the hand-wired builds
-art/            original art sources, and the pictures in this README
+art/            sources for the capybara art, and the pictures in this README
 tools/          art converters and their tests
 ducky scripts/  example scripts for BLE Rubber Ducky
 Graphics/       source images for the small menu icons
@@ -366,7 +366,7 @@ The firmware folder and its main sketch are called `ESP32-DIV`, and some macro n
 
 ## License
 
-MIT. [LICENSE](LICENSE) carries both copyright notices: CiferTech's for ESP32-DIV, and mine for VaultRF. The two libraries bundled in `Libraries/` (TFT_eSPI and SmartRC-CC1101-Driver-Lib) are other people's work and keep their own licences.
+MIT. [LICENSE](LICENSE) carries both copyright notices: CiferTech's for ESP32-DIV, and mine for VaultRF. The two libraries bundled in `Libraries/` are other people's work under their own licences, which sit beside them: [TFT_eSPI](https://github.com/Bodmer/TFT_eSPI) by Bodmer, and [SmartRC-CC1101-Driver-Lib](https://github.com/LSatan/SmartRC-CC1101-Driver-Lib) by LSatan, built on ELECHOUSE's driver.
 
 ## Credits
 
