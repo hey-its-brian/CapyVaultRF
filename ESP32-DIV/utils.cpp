@@ -2032,6 +2032,12 @@ static void handleTouch() {
   }
 }
 
+static bool upWasDown     = false;
+static bool downWasDown   = false;
+static bool leftWasDown   = false;
+static bool rightWasDown  = false;
+static bool selectWasDown = false;
+
 void setup(){
 
   applyThemeToPalette(settings().theme);
@@ -2039,16 +2045,20 @@ void setup(){
   ::setBrightness(brightnessPwm(settings().brightness));
   sel = 0; dirtySettings = false; uiDirty = false; dragging = false;
   drawAll();
+#if HAS_PCF8574_BUTTONS || HAS_GPIO_BUTTONS
+  // A button still down from the screen before is not a new press here: the
+  // SELECT that opened Settings would close it again.
+  upWasDown     = isButtonPressed(BTN_UP);
+  downWasDown   = isButtonPressed(BTN_DOWN);
+  leftWasDown   = isButtonPressed(BTN_LEFT);
+  rightWasDown  = isButtonPressed(BTN_RIGHT);
+  selectWasDown = isButtonPressed(BTN_SELECT);
+#endif
 }
 
 void loop(){
   bool changedByButtons=false;
 
-  static bool upWasDown     = false;
-  static bool downWasDown   = false;
-  static bool leftWasDown   = false;
-  static bool rightWasDown  = false;
-  static bool selectWasDown = false;
   static uint32_t lastNavMs = 0;
   static uint32_t lastActionMs = 0;
   const uint32_t NAV_DEBOUNCE_MS    = 140;

@@ -2052,6 +2052,8 @@ static void runToolsFeatureExitCleanup() {
     delay(200);
     while (isButtonPressed(BTN_SELECT)) {
     }
+    // That loop ends on the first open reading, contact bounce included.
+    waitButtonRelease();
 }
 
 static void runToolsFeature(int idx, void (*setupFn)(), void (*loopFn)()) {
@@ -2117,6 +2119,8 @@ void handleToolsSubmenuButtons() {
     if (isButtonPressed(BTN_SELECT)) {
         last_interaction_time = millis();
         delay(200);
+        // The tool, or home after Back, must not read this press again.
+        waitButtonRelease();
 
         if (current_submenu_index == TOOLS_IDX_BACK) {
             in_sub_menu = false;
@@ -2367,6 +2371,8 @@ void handleOtherSubmenuButtons() {
     if (isButtonPressed(BTN_SELECT)) {
         last_interaction_time = millis();
         delay(200);
+        // The list, tool or home screen this opens must not read the press again.
+        waitButtonRelease();
 
         if (other_layer == OTHER_LAYER_HOME) {
             if (current_submenu_index == other_NUM_SUBMENU_ITEMS - 1) {
@@ -2537,6 +2543,8 @@ void handleOtherSubmenuButtons() {
                 otherGpsPlaceholderAction(current_submenu_index);
             }
         }
+        // SELECT also closes a tool or its notice, and the list is next to read it.
+        waitButtonRelease();
     }
 
     if (!feature_active) {
@@ -2868,6 +2876,28 @@ static void waitTouchRelease(uint32_t maxMs = 800) {
     }
 }
 
+#if HAS_PCF8574_BUTTONS || HAS_GPIO_BUTTONS
+// The same for the physical buttons. Gives up after maxMs, so a button line
+// stuck low cannot hang the UI.
+void waitButtonRelease(uint32_t maxMs) {
+    static const uint8_t kButtons[5] = {BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT, BTN_SELECT};
+    const uint32_t start = millis();
+    // Released means two clear polls in a row. 15 ms apart rides out contact
+    // bounce and is longer than the PCF8574 library's 10 ms read cache, which
+    // answers "not pressed" between real reads. Every button is read each
+    // time, because that library holds a press until it has been read once.
+    int clear = 0;
+    while (clear < 2 && millis() - start < maxMs) {
+        delay(15);
+        bool down = false;
+        for (uint8_t b : kButtons) {
+            down |= isPhysicalButtonPressed(b);
+        }
+        clear = down ? 0 : clear + 1;
+    }
+}
+#endif
+
 /*──────────────────────── Radios ────────────────────────*/
 
 struct RadioFeature {
@@ -3030,6 +3060,7 @@ static void radiosExit() {
     is_main_menu = false;
     displayMenu();
     waitTouchRelease();
+    waitButtonRelease();
 }
 
 // Hands the highlighted feature to its category's launcher, which blocks
@@ -3070,6 +3101,7 @@ static void radiosLaunch() {
     feature_exit_requested = false;
     radiosDrawAll();
     waitTouchRelease();
+    waitButtonRelease();
 }
 
 // Opens the Radios screen from home, behind its loading card.
@@ -3118,6 +3150,8 @@ static void handleRadiosInput() {
     if (isButtonPressed(BTN_SELECT)) {
         last_interaction_time = millis();
         delay(150);
+        // Most tools leave on SELECT, so one still held would close them at once.
+        waitButtonRelease();
         radiosLaunch();
         return;
     }
@@ -3211,6 +3245,8 @@ static void openHomeTab(int tab) {
             waitTouchRelease();
             break;
     }
+    // Clock, Settings and About close on a button that home reads too.
+    waitButtonRelease();
 }
 
 static void moveHomeTab(int delta) {
@@ -3233,6 +3269,8 @@ static void handleHomeInput() {
     if (isButtonPressed(BTN_SELECT)) {
         last_interaction_time = millis();
         delay(200);
+        // Every tab reads SELECT itself: Clock and About would close on it.
+        waitButtonRelease();
         openHomeTab(home_tab_index);
         return;
     }

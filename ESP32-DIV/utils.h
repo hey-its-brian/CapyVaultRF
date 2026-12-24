@@ -64,6 +64,14 @@ bool isTouchNavButtonPressedEdge(int buttonPin);
 bool isButtonPressedEdge(int buttonPin);
 /** Exit/back: level-sensitive so slow feature loops still catch PCF + touch nav. */
 bool featureExitButtonPressed();
+/** Blocks until the physical buttons are released, for at most maxMs: the press
+ *  that opened or left a screen must not be read again by the next one.
+ *  Compiles to nothing on a board without buttons. */
+#if HAS_PCF8574_BUTTONS || HAS_GPIO_BUTTONS
+void waitButtonRelease(uint32_t maxMs = 1500);
+#else
+inline void waitButtonRelease(uint32_t = 1500) {}
+#endif
 void setTouchButtonInputEnabled(bool enabled);
 void drawTouchButtonCue();
 void invalidateTouchButtonCue();

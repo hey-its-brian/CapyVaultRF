@@ -336,7 +336,7 @@ void run() {
     if (millis() - lastRepeat > 160) {
       if (field == FIELD_NONE) {
         if (isButtonPressed(BTN_SELECT) || isButtonPressed(BTN_LEFT)) exitNow = true;
-        else if (isButtonPressed(BTN_RIGHT)) { beginSet(); lastRepeat = millis(); }
+        else if (isButtonPressed(BTN_RIGHT)) { beginSet(); waitButtonRelease(); lastRepeat = millis(); }
       } else {
         if (isButtonPressed(BTN_UP)) step = 1;
         else if (isButtonPressed(BTN_DOWN)) step = -1;
