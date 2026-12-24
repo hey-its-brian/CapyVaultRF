@@ -30,4 +30,6 @@
 #include "BoardCapyS3.h"
 #elif defined(BOARD_CAPY)
 #include "BoardCapy.h"
+#elif defined(BOARD_CYD)
+#include "BoardCYD.h"
 #endif

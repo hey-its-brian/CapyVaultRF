@@ -250,7 +250,7 @@ These are the boards on my own bench. They get the same firmware with a differen
 |---|---|---|
 | `capy_s3` | ESP32-S3 DevKitC-1 (N16R8), hand wired | 3x nRF24 and 1x CC1101 fitted at the same time. Wiring: [Capy/WIRING-S3.md](Capy/WIRING-S3.md) |
 | `capy_esp32u` | ESP32-WROOM-32U DevKit, hand wired | Same radios on a classic ESP32. Wiring: [Capy/WIRING-ESP32U.md](Capy/WIRING-ESP32U.md) |
-| `cyd` | 2.8" "Cheap Yellow Display" (ESP32-2432S028R, the one with two USB ports) | Touch only, no buttons, no battery sensing. This is what I test the interface on |
+| `cyd` | 2.8" "Cheap Yellow Display" (ESP32-2432S028R, the one with two USB ports) | Touch only, no buttons, no battery sensing. This is what I test the interface on. Adding a CC1101 and two nRF24s: [CYD/WIRING.md](CYD/WIRING.md) |
 
 ## Build and flash
 
@@ -356,6 +356,7 @@ ESP32-DIV/      the firmware
 Libraries/      bundled TFT_eSPI and CC1101 libraries, and one display setup per board
 Schematic/v1/   schematics and parts lists for the v1 board
 Capy/           wiring guides and a hardware self-test for the hand-wired builds
+CYD/            wiring guide for adding the radios to a CYD
 art/            sources for the capybara art, and the pictures in this README
 tools/          art converters and their tests
 ducky scripts/  example scripts for BLE Rubber Ducky
