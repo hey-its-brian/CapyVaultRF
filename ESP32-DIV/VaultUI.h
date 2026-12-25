@@ -48,6 +48,24 @@ extern const char* const home_tab_labels[VAULT_HOME_TABS];
 // Home screen tab i, also the touch hit rectangle.
 void vaultTabRect(int i, int16_t& x, int16_t& y, int16_t& w, int16_t& h);
 
+// Home screen condition bars that open something when tapped. PWR does not.
+enum VaultHomeBar {
+  VAULT_BAR_NONE = -1,
+  VAULT_BAR_WIFI,
+  VAULT_BAR_BLE,
+  VAULT_BAR_NRF,
+  VAULT_BAR_SUBGHZ,
+  VAULT_BAR_SD,
+  VAULT_BAR_PWR
+};
+
+// The bar under a touch, or VAULT_BAR_NONE. The hit area is wider than the
+// ink: a bar is 47 px across, a fingertip is not.
+int vaultHomeBarAt(int x, int y);
+
+// Frames a bar while it is being pressed.
+void vaultHomeBarPress(int bar);
+
 // Home screen. full repaints everything; otherwise only the changed tabs,
 // the rule and any condition bar whose value moved.
 void vaultDrawHome(int selected, int lastSelected, bool full);

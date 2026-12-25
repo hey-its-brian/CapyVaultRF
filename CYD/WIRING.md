@@ -132,11 +132,12 @@ pio run -e cyd -t upload
 
 ## Bring-up order
 
-Do it in stages so a fault points at one thing.
+Do it in stages so a fault points at one thing. After each stage, run **Tools > Radio Test** and tap TEST on the module you just added: it checks the module and each of its wires, and a failure names the pin to look at.
 
 1. Flash first, with nothing added. Check that the display, touch and SD card (Tools > SD File Manager) still work.
 2. Solder the three bus wires and the CC1101. Open Radios, the SUBG tab, Replay Attack, and press a 433 MHz remote next to it. The LED should flicker red when the tool starts.
    - "CC1101 not found": check MISO (GPIO 19), CSN (GPIO 4) and 3.3 V at the module.
+   - Radio Test says "bad at 1 MHz" or "bad at 4 MHz": the chip is there but the bus only works slowly. Shorten the wires, redo the joints on SCK, MISO and MOSI, and give the module its own GND wire.
 3. Go back to Tools > SD File Manager and check that the card still reads, and that touch still answers.
 4. Add nRF24 #2 (CE 26, CSN 16) and open Radios, the 2.4G tab, Scanner.
 5. Add nRF24 #1 (CE 27, CSN 17) and try a tool that uses more than one radio.

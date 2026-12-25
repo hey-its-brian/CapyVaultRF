@@ -42,7 +42,7 @@ Everything hangs off one home screen. Here it is with the parts labelled. This p
 
 - **Status bar** (top strip): battery, a Bluetooth icon and Wi-Fi bars that light up when the background scan hears something, chip temperature, and the SD card. A satellite icon blinks here while the wardriver is running. This bar stays on screen inside most tools.
 - **Tabs**: six tabs in two rows. The lit one is selected. Radios holds the Wi-Fi, Bluetooth, 2.4 GHz and Sub-GHz tools; More holds infrared, RFID and GPS.
-- **Figure and condition bars**: the capybara in the middle is decoration. The bars around it are not. WIFI and BLE grow with the number of devices heard by the last background scan, SD shows whether a card is ready, and PWR is the battery. The 2.4G and SUBG bars are fixed labels for now.
+- **Figure and condition bars**: the capybara in the middle is decoration. The bars around it are not. WIFI and BLE grow with the number of devices heard by the last background scan, SD shows whether a card is ready, and PWR is the battery. The 2.4G and SUBG bars are fixed labels for now. Five of the bars are also shortcuts: tap WIFI, BLE, 2.4G or SUBG to open the Radios screen on that radio, or SD to open the file manager.
 - **Footer**: power (a percentage, or `PWR EXT` on boards with no battery sensing), the firmware version, and the SD card state.
 
 ### Getting around
@@ -50,6 +50,7 @@ Everything hangs off one home screen. Here it is with the parts labelled. This p
 | You want to | Touch | Buttons (VaultRF v1 board) |
 |---|---|---|
 | Open a tab | Tap it | LEFT and RIGHT step through the tabs, UP and DOWN change row, SELECT opens |
+| Jump straight to a radio | Tap its bar beside the capybara | Open the Radios tab, then LEFT and RIGHT |
 | Pick a tool in More or Tools | Tap its row | UP and DOWN move, SELECT opens |
 | Go back | Tap `Back to Main Menu` | Same row, with SELECT |
 | Drive a tool | Use the touch buttons along the bottom of the screen | The five buttons do the same jobs |
@@ -98,6 +99,7 @@ More        IR Remote    Record, Saved Profile, Universal Controller
             GPS          Wardriver, Satellite Scanner
 
 Tools       Serial Monitor        Touch Calibrate       SD File Manager
+            Radio Test
 
 Clock       Time and date, and a mode to set them
 
@@ -221,6 +223,7 @@ Every tool on the menus, one table per group.
 | Serial Monitor | Shows serial traffic on the screen for debugging in the field |
 | SD File Manager | Browses and manages files on the card |
 | Touch Calibrate | Four-corner touchscreen calibration |
+| Radio Test | Lists each radio module the board has pins for (CC1101, nRF24s, PN532, GPS) with a test button. A test checks the module and each of its wires, and a failure names the likely cause: a pin to check, a bus that only works slowly, a weak 3.3 V supply |
 
 ## Hardware
 

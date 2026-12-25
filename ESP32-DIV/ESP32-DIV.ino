@@ -14,6 +14,7 @@
 #include "ir.h"
 #include "gps.h"
 #include "rfid.h"
+#include "RadioTest.h"
 #include "shared.h"
 #include "utils.h"
 
@@ -93,7 +94,7 @@ static int bluetooth_submenu_page = 0;
 #define VAULT_FW_UPDATE_MENU 0
 #endif
 
-const int tools_NUM_SUBMENU_ITEMS = 4 + VAULT_FW_UPDATE_MENU;
+const int tools_NUM_SUBMENU_ITEMS = 5 + VAULT_FW_UPDATE_MENU;
 const char *tools_submenu_items[tools_NUM_SUBMENU_ITEMS] = {
     "Serial Monitor",
 #if VAULT_FW_UPDATE_MENU
@@ -101,6 +102,7 @@ const char *tools_submenu_items[tools_NUM_SUBMENU_ITEMS] = {
 #endif
     "Touch Calibrate",
     "SD File Manager",
+    "Radio Test",
     "Back to Main Menu"};
 
 static constexpr uint8_t OTHER_LAYER_HOME = 0;
@@ -159,6 +161,7 @@ const unsigned char *tools_submenu_icons[tools_NUM_SUBMENU_ITEMS] = {
 #endif
     bitmap_icon_undo,
     bitmap_icon_sdcard,
+    bitmap_icon_antenna,
     bitmap_icon_go_back
 };
 
@@ -1827,8 +1830,9 @@ constexpr int TOOLS_IDX_TERMINAL = 0;
 constexpr int TOOLS_IDX_UPDATE   = VAULT_FW_UPDATE_MENU ? 1 : -2;
 constexpr int TOOLS_IDX_TOUCH    = 1 + VAULT_FW_UPDATE_MENU;
 constexpr int TOOLS_IDX_SD_FILES = 2 + VAULT_FW_UPDATE_MENU;
+constexpr int TOOLS_IDX_RADIO    = 3 + VAULT_FW_UPDATE_MENU;
 constexpr int TOOLS_IDX_SETTINGS = -1;
-constexpr int TOOLS_IDX_BACK     = 3 + VAULT_FW_UPDATE_MENU;
+constexpr int TOOLS_IDX_BACK     = 4 + VAULT_FW_UPDATE_MENU;
 
 static void runToolsFeatureExitCleanup() {
     in_sub_menu = true;
@@ -1848,7 +1852,8 @@ static void runToolsFeatureExitCleanup() {
 }
 
 static void runToolsFeature(int idx, void (*setupFn)(), void (*loopFn)()) {
-    const bool useTouchNav = (idx != TOOLS_IDX_TOUCH);
+    // Touch Calibrate and Radio Test draw their own controls.
+    const bool useTouchNav = (idx != TOOLS_IDX_TOUCH && idx != TOOLS_IDX_RADIO);
     current_submenu_index = idx;
     in_sub_menu = true;
     feature_active = true;
@@ -1886,6 +1891,9 @@ static void launchToolsFeature(int idx) {
             break;
         case TOOLS_IDX_SD_FILES:
             runToolsFeature(idx, SdFileManager::setup, SdFileManager::loop);
+            break;
+        case TOOLS_IDX_RADIO:
+            runToolsFeature(idx, RadioTest::setup, RadioTest::loop);
             break;
         default:
             break;
@@ -2895,8 +2903,14 @@ static void radiosLaunch() {
     waitButtonRelease();
 }
 
-// Opens the Radios screen from home, behind its loading card.
-static void openRadios() {
+// Opens the Radios screen from home, behind its loading card. A tab number
+// opens it on that radio; without one it opens where it was left.
+static void openRadios(int tab = -1) {
+    if (tab >= 0 && tab < VAULT_RADIO_TABS) {
+        radios_tab = tab;
+        radios_top = 0;
+    }
+
     vaultDrawStranger("RADIOS");
     static const char* const kSteps[] = {"TUNING", "TUNING.", "TUNING..", "TUNING..."};
     for (const char* step : kSteps) {
@@ -3040,6 +3054,35 @@ static void openHomeTab(int tab) {
     waitButtonRelease();
 }
 
+// A tap on a condition bar: the four radio bars open the Radios screen on
+// that radio, and SD opens the file manager (leaving it lands in Tools).
+static void openHomeBar(int bar) {
+    switch (bar) {
+        case VAULT_BAR_WIFI:
+        case VAULT_BAR_BLE:
+        case VAULT_BAR_NRF:
+        case VAULT_BAR_SUBGHZ:
+            home_tab_index = HOME_RADIOS;
+            openRadios(bar - VAULT_BAR_WIFI);
+            break;
+        case VAULT_BAR_SD:
+            home_tab_index = HOME_TOOLS;
+            current_menu_index = MENU_TOOLS;
+            updateActiveSubmenu();
+            in_sub_menu = true;
+            submenu_initialized = false;
+            // The Tools menu is never drawn on the way in: the home screen
+            // repaints in full when it is next shown.
+            menu_initialized = false;
+            last_menu_index = -1;
+            launchToolsFeature(TOOLS_IDX_SD_FILES);
+            break;
+        default:
+            break;
+    }
+    waitButtonRelease();
+}
+
 static void moveHomeTab(int delta) {
     home_tab_index = (home_tab_index + delta + VAULT_HOME_TABS) % VAULT_HOME_TABS;
     last_interaction_time = millis();
@@ -3079,8 +3122,16 @@ static void handleHomeInput() {
             displayMenu();
             waitTouchRelease();
             openHomeTab(i);
-            break;
+            return;
         }
+    }
+
+    const int bar = vaultHomeBarAt(x, y);
+    if (bar != VAULT_BAR_NONE) {
+        last_interaction_time = millis();
+        vaultHomeBarPress(bar);
+        waitTouchRelease();
+        openHomeBar(bar);
     }
 }
 

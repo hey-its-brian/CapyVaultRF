@@ -58,6 +58,21 @@ constexpr int BAR_LEFT  = 14;
 constexpr int BAR_MID   = 97;
 constexpr int BAR_RIGHT = 179;
 
+// Where each condition bar's label starts, by VaultHomeBar.
+struct BarSpot { int16_t x, y; };
+constexpr BarSpot BAR_SPOTS[] = {
+    {BAR_MID, 72},     // WIFI
+    {BAR_LEFT, 116},   // BLE
+    {BAR_RIGHT, 116},  // 2.4G
+    {BAR_RIGHT, 164},  // SUBG
+    {BAR_LEFT, 164},   // SD
+    {BAR_MID, 212},    // PWR
+};
+// The touch area around a bar: its ink is 51 x 20.
+constexpr int BAR_HIT_PAD_X = 12;
+constexpr int BAR_HIT_PAD_Y = 8;
+constexpr int BAR_INK_H     = BAR_H + 12;
+
 constexpr int FOOT_Y     = 272;
 constexpr int FOOT_W     = 76;
 constexpr int FOOT_H     = 40;
@@ -87,7 +102,9 @@ void drawRule(int selected) {
 }
 
 // Label over a bar. warn marks a missing part: label and frame in warning ink.
-void drawCondition(const char* label, int x, int y, uint8_t pct, bool warn = false) {
+void drawCondition(const char* label, int bar, uint8_t pct, bool warn = false) {
+  const int x = BAR_SPOTS[bar].x;
+  const int y = BAR_SPOTS[bar].y;
   centredText(label, x, BAR_INK, y, warn ? V_WARN : V_MID);
   tft.fillRect(x - 2, y + 8, BAR_INK + 4, BAR_H + 4, V_BG);
   vaultBar(x, y + 10, BAR_W, BAR_H, pct);
@@ -172,20 +189,20 @@ void drawConditionValues(bool full) {
   const int ble  = constrain(BleScan::getLastCount() * 5, 0, 100);
 
   if (wifi != lastWifi) {
-    drawCondition("WIFI", BAR_MID, 72, wifi);
+    drawCondition("WIFI", VAULT_BAR_WIFI, wifi);
     lastWifi = wifi;
   }
   if (ble != lastBle) {
-    drawCondition("BLE", BAR_LEFT, 116, ble);
+    drawCondition("BLE", VAULT_BAR_BLE, ble);
     lastBle = ble;
   }
   if (sd != lastSd) {
-    drawCondition("SD", BAR_LEFT, 164, sd ? 100 : 0, SD_HAS_DETECT && !sd);
+    drawCondition("SD", VAULT_BAR_SD, sd ? 100 : 0, SD_HAS_DETECT && !sd);
     drawFooterSd(sd);
     lastSd = sd;
   }
   if (batteryMeaningfulChange(pwr, lastPwr)) {
-    drawCondition("PWR", BAR_MID, 212, pwr);
+    drawCondition("PWR", VAULT_BAR_PWR, pwr);
     drawFooterPower(pwr);
     lastPwr = pwr;
   }
@@ -200,6 +217,23 @@ void vaultTabRect(int i, int16_t& x, int16_t& y, int16_t& w, int16_t& h) {
   h = TAB_H;
 }
 
+int vaultHomeBarAt(int x, int y) {
+  for (int bar = VAULT_BAR_WIFI; bar < VAULT_BAR_PWR; ++bar) {
+    const BarSpot& s = BAR_SPOTS[bar];
+    if (x >= s.x - BAR_HIT_PAD_X && x < s.x + BAR_INK + BAR_HIT_PAD_X &&
+        y >= s.y - BAR_HIT_PAD_Y && y < s.y + BAR_INK_H + BAR_HIT_PAD_Y) {
+      return bar;
+    }
+  }
+  return VAULT_BAR_NONE;
+}
+
+void vaultHomeBarPress(int bar) {
+  if (bar < VAULT_BAR_WIFI || bar > VAULT_BAR_PWR) return;
+  const BarSpot& s = BAR_SPOTS[bar];
+  tft.drawRect(s.x - 5, s.y - 4, BAR_INK + 10, BAR_INK_H + 8, V_BRIGHT);
+}
+
 void vaultDrawHome(int selected, int lastSelected, bool full) {
   if (full) {
     tft.fillScreen(V_BG);
@@ -209,8 +243,8 @@ void vaultDrawHome(int selected, int lastSelected, bool full) {
     drawRule(selected);
 
     tft.drawBitmap(FIGURE_X, FIGURE_Y, VAULT_FIGURE, FIGURE_W, FIGURE_H, V_BRIGHT);
-    drawCondition("2.4G", BAR_RIGHT, 116, 100);
-    drawCondition("SUBG", BAR_RIGHT, 164, 100);
+    drawCondition("2.4G", VAULT_BAR_NRF, 100);
+    drawCondition("SUBG", VAULT_BAR_SUBGHZ, 100);
 
     drawFooterBox(FOOT_VER_X);
     centredText(ESP32DIV_VERSION, FOOT_VER_X, FOOT_W, FOOT_Y + 16, V_MID);

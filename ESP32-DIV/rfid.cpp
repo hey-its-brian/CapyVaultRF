@@ -1561,6 +1561,11 @@ static void formatClassicBlock0(char* out, size_t outLen, const uint8_t* d) {
 
 namespace RfidNfc {
 
+uint32_t probeVersion() {
+  s_nfc.begin();
+  return s_nfc.getFirmwareVersion();
+}
+
 bool begin() {
   if (s_hwOk) {
     return true;
